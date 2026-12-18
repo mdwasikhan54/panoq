@@ -1,0 +1,8 @@
+- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps.
+- **Video enhancement** — 1080p capture downscaled to 720p, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.
+- **Clap toggle** — clap once to turn the camera off, clap again to come back.
+- **Snap vanish** — snap your fingers and dissolve out of frame in particles, then reappear.
+- **Wave to pan** — wave to re-centre the frame on you.
+- **Thumbs-up, look-away mute, spotlight** — react, step away, or point the frame where you want it.
+- **Panic key** — one keypress, instantly raw camera. No processing, no trace.
+- **100% on-device** — face tracking, enhancement and effects all run locally. Your video never leaves your machine.
