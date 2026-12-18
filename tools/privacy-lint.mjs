@@ -25,7 +25,7 @@ function walk(dir) {
     const p = join(dir, entry);
     const st = statSync(p);
     if (st.isDirectory()) {
-      if (entry === 'node_modules' || entry === 'dist' || entry === 'public') continue;
+      if (entry === 'node_modules' || entry === 'dist' || entry === 'public' || entry === '.output') continue;
       walk(p);
     } else if (EXTS.has(extname(p)) && !ALLOW.some((re) => re.test(p))) {
       const src = readFileSync(p, 'utf8');
