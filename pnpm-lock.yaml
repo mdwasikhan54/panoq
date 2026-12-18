@@ -20,6 +20,9 @@ importers:
       '@mediapipe/tasks-vision':
         specifier: 0.10.14
         version: 0.10.14
+      '@panoq/core':
+        specifier: workspace:*
+        version: link:../../packages/core
     devDependencies:
       '@types/chrome':
         specifier: ^0.0.280
