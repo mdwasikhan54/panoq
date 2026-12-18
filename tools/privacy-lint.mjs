@@ -1,6 +1,10 @@
 // Panoq privacy gate: the extension and the mobile app must make zero
 // network calls. This script fails CI if forbidden network APIs appear
 // in runtime source (tests and docs are exempt).
+// NOTE: apps/*/public/ is skipped — it holds vendored third-party
+// assets, not our code (the MediaPipe wasm loader JS, which loads its
+// .wasm from the extension's own URL via the platform loader, and the
+// model binaries). Our own code under src/ and entrypoints/ is scanned.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
@@ -21,7 +25,7 @@ function walk(dir) {
     const p = join(dir, entry);
     const st = statSync(p);
     if (st.isDirectory()) {
-      if (entry === 'node_modules' || entry === 'dist') continue;
+      if (entry === 'node_modules' || entry === 'dist' || entry === 'public') continue;
       walk(p);
     } else if (EXTS.has(extname(p)) && !ALLOW.some((re) => re.test(p))) {
       const src = readFileSync(p, 'utf8');
