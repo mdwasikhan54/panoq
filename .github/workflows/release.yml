@@ -1,0 +1,38 @@
+name: Release
+# Tagged releases (git tag v0.1.0 && git push origin v0.1.0) build,
+# verify and package the extension for manual distribution — no stores.
+# The packaged zips + SHA256SUMS become the GitHub Release assets.
+# Before the first tagged release, set the PANOQ_EXTENSION_KEY secret
+# (repo Settings → Secrets → Actions) to the contents of
+# apps/extension/extension-key.pem, so every release keeps the same
+# extension ID. Without it the packager generates a fresh key.
+on:
+  push:
+    tags: ['v*']
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify-models
+      - run: pnpm privacy
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: node tools/package.mjs --target chrome
+        env:
+          PANOQ_EXTENSION_KEY: ${{ secrets.PANOQ_EXTENSION_KEY }}
+      - run: node tools/package.mjs --target firefox
+        env:
+          PANOQ_EXTENSION_KEY: ${{ secrets.PANOQ_EXTENSION_KEY }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            releases/*/panoq-*.zip
+            releases/*/SHA256SUMS
