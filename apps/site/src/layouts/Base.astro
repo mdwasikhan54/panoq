@@ -1,0 +1,96 @@
+---
+import { COLORS } from '@panoq/design-tokens';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Panoq — AI auto-framing for video calls. You stay in frame, always.' } = Astro.props;
+const vars = {
+  bg: COLORS.background,
+  surface: COLORS.surface,
+  surfaceContainer: COLORS.surfaceContainer,
+  text: COLORS.onSurface,
+  muted: COLORS.onSurfaceMuted,
+  primary: COLORS.primary,
+  onPrimary: COLORS.onPrimary,
+  outline: COLORS.outline,
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="/">Panoq<span class="wordmark__dot">.</span></a>
+      <nav>
+        <a href="/#features">Features</a>
+        <a href="/#install">Install</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/mdwasikhan54/panoq">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>Panoq — open source (MIT). Built by <a href="https://mdwasikhan-portfolio.netlify.app/">Md Wasi Khan</a>.</p>
+      <p>100% on-device. Your video never leaves your machine.</p>
+    </footer>
+  </body>
+</html>
+
+<style define:vars={vars}>
+  :root {
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.6 "Inter", system-ui, sans-serif;
+  }
+  a { color: var(--primary); }
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 24px;
+  }
+  .wordmark {
+    color: var(--text);
+    font: 700 24px/1 "DotGothic16", monospace;
+    text-decoration: none;
+    letter-spacing: 0.04em;
+  }
+  .wordmark__dot { color: var(--primary); }
+  nav { display: flex; gap: 24px; }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 15px;
+  }
+  nav a:hover { color: var(--text); }
+  main { max-width: 960px; margin: 0 auto; padding: 0 24px 64px; }
+  .site-footer {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+    border-top: 1px solid var(--outline);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  @media (max-width: 640px) {
+    nav { gap: 16px; }
+    nav a { font-size: 14px; }
+  }
+</style>
