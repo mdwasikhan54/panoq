@@ -1,9 +1,11 @@
-// @panoq/core - shared pure-TypeScript core (no DOM, no network).
-// Spike commit 1: scaffold only. Crop math, smoothing and gesture
-// state machines land in Stage B (commits 6-12).
+// @panoq/core — shared pure-TypeScript core: crop math, smoothing,
+// gesture state machines and the vision message protocol. No DOM, no
+// network, no platform APIs — the same code runs in the extension,
+// the mobile app and tests.
+export * from './vision-protocol';
+
 export const PANOQ_VERSION = '0.1.0';
 
-/** Clamp a number into [min, max]. */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
