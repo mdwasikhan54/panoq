@@ -2,7 +2,9 @@
 // gesture state machines and the vision message protocol. No DOM, no
 // network, no platform APIs — the same code runs in the extension,
 // the mobile app and tests.
+export * from './auto-framer';
 export * from './framing';
+export * from './one-euro';
 export * from './types';
 export * from './vision-protocol';
 
