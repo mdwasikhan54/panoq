@@ -2,6 +2,7 @@
 // gesture state machines and the vision message protocol. No DOM, no
 // network, no platform APIs — the same code runs in the extension,
 // the mobile app and tests.
+export * from './framing';
 export * from './vision-protocol';
 
 export const PANOQ_VERSION = '0.1.0';
