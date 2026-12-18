@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Panoq mock call</title></head>
+<body>
+<h1>Panoq mock call</h1>
+<p>Open this page with the Panoq extension loaded. Click Start camera: if the wrap works, the video you see comes from the canvas-processed stream.</p>
+<button id="start">Start camera</button>
+<p id="status">Not started</p>
+<video id="v" autoplay playsinline muted style="max-width:100%;background:#111"></video>
+<script>
+  const v = document.getElementById('v');
+  const s = document.getElementById('status');
+  document.getElementById('start').onclick = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      v.srcObject = stream;
+      s.textContent = 'Camera on: ' + stream.getTracks().map(t => t.kind + ':' + t.id.slice(0, 8)).join(', ');
+    } catch (e) { s.textContent = 'Error: ' + e.message; }
+  };
+</script>
+</body>
+</html>
