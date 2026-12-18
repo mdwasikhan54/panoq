@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Panoq — AI auto-framing for video calls">
+  <section class="hero">
+    <p class="hero__eyebrow">Open source · 100% on-device</p>
+    <h1>You stay in frame.<br /><span>Always.</span></h1>
+    <p class="hero__lede">
+      Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms
+      so you stay perfectly framed — in Google Meet, Messenger, WhatsApp Web and any
+      browser call. No hardware. No studio. Just your webcam.
+    </p>
+    <div class="hero__actions">
+      <a class="button button--primary" href="/install/chrome/">Download for Chrome</a>
+      <a class="button button--secondary" href="https://github.com/mdwasikhan54/panoq">View on GitHub</a>
+    </div>
+    <p class="hero__status">In active development — extension + Android app, built together.</p>
+  </section>
+
+  <section id="features" class="features">
+    <h2>What Panoq does</h2>
+    <div class="features__grid">
+      <article><h3>Auto-framing</h3><p>Face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps.</p></article>
+      <article><h3>Video enhancement</h3><p>1080p capture, 720p output, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.</p></article>
+      <article><h3>Clap toggle</h3><p>Clap once to turn the camera off, clap again to come back.</p></article>
+      <article><h3>Snap vanish</h3><p>Snap your fingers and dissolve out of frame in particles, then reappear.</p></article>
+      <article><h3>Wave to pan</h3><p>Wave to re-centre the frame on you. Thumbs-up, look-away mute and spotlight included.</p></article>
+      <article><h3>Panic key</h3><p>One keypress, instantly raw camera. No processing, no trace.</p></article>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <h2>Install</h2>
+    <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
+    <div class="install__grid">
+      <article><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
+      <article><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/docs/">Firefox guide →</a></article>
+      <article><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/docs/">Android guide →</a></article>
+    </div>
+  </section>
+
+  <section class="privacy">
+    <h2>Private by design</h2>
+    <p>Face tracking, enhancement and effects all run on your device. No backend, no telemetry, no video leaving your machine — ever.</p>
+  </section>
+</Base>
+
+<style>
+  .hero { padding: 64px 0 48px; }
+  .hero__eyebrow {
+    color: var(--primary);
+    font: 600 13px/1 "JetBrains Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin: 0 0 16px;
+  }
+  h1 {
+    margin: 0 0 20px;
+    font: 700 56px/1.05 "DotGothic16", monospace;
+    letter-spacing: 0.01em;
+  }
+  h1 span { color: var(--primary); }
+  .hero__lede { max-width: 620px; margin: 0 0 32px; color: var(--muted); font-size: 18px; }
+  .hero__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero__status { margin: 20px 0 0; color: var(--muted); font-size: 14px; }
+  .button {
+    display: inline-block;
+    min-height: 48px;
+    line-height: 48px;
+    padding: 0 24px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button--primary { background: var(--primary); color: var(--onPrimary); }
+  .button--secondary { background: var(--surfaceContainer); color: var(--text); }
+  h2 { font: 700 28px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  .features__grid, .install__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .features__grid article, .install__grid article {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .features__grid h3, .install__grid h3 { margin: 0 0 8px; font-size: 17px; }
+  .features__grid p, .install__grid p { margin: 0; color: var(--muted); font-size: 15px; }
+  .install__grid a { display: inline-block; margin-top: 12px; }
+  .privacy p { max-width: 620px; color: var(--muted); }
+  @media (max-width: 640px) {
+    h1 { font-size: 40px; }
+    .hero { padding: 40px 0 32px; }
+  }
+</style>
