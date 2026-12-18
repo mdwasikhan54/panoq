@@ -9,6 +9,7 @@ export * from './enhance';
 export * from './framing';
 export * from './gestures';
 export * from './one-euro';
+export * from './storage';
 export * from './types';
 export * from './vision-protocol';
 
