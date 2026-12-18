@@ -7,5 +7,13 @@ export default defineConfig({
     permissions: ['storage'],
     // All webcam sites: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site using getUserMedia.
     host_permissions: ['*://*/*'],
+    // The inference-host iframe + its wasm and model files must be
+    // reachable from any page the wrapper runs on.
+    web_accessible_resources: [
+      {
+        resources: ['inference-host.html', 'wasm/*', 'models/*'],
+        matches: ['<all_urls>'],
+      },
+    ],
   },
 });
