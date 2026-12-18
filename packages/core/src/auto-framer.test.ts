@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { AutoFramer, DEFAULT_AUTO_FRAMER } from './auto-framer';
+import type { Detection } from './types';
+
+function face(x: number, y: number, w: number, h: number): Detection {
+  return { box: { x, y, width: w, height: h, score: 0.9 }, keypoints: [] };
+}
+
+function run(f: AutoFramer, detections: Detection[], from: number, seconds: number) {
+  let out = { x: 0, y: 0, width: 0, height: 0 };
+  const frames = Math.round(seconds * 30);
+  for (let i = 0; i < frames; i++) {
+    out = f.update(detections, from + i / 30);
+  }
+  return out;
+}
+
+describe('AutoFramer', () => {
+  it('converges on a single face', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    const out = run(f, [face(760, 340, 400, 400)], 0, 1);
+    // Target: padded 560 square fitted to 16:9 -> ~995.6 x 560, centred (960, 540).
+    expect(out.width).toBeCloseTo(995.56, 0);
+    expect(out.height).toBeCloseTo(560, 0);
+    expect(out.x).toBeCloseTo(960 - 995.56 / 2, 0);
+    expect(out.y).toBeCloseTo(260, 0);
+  });
+
+  it('frames the union of two faces', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    const out = run(f, [face(200, 300, 200, 200), face(1200, 300, 200, 200)], 0, 1);
+    // Union spans 200..1400 x 300..500; padded and fitted, it is much wider than one face.
+    expect(out.width).toBeGreaterThan(1200);
+    expect(out.x).toBeLessThan(200);
+  });
+
+  it('holds the last rect through the grace period, then eases to full frame', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    run(f, [face(760, 340, 400, 400)], 0, 1);
+    const held = run(f, [], 1, 0.3);
+    expect(held.width).toBeCloseTo(995.56, 0);
+    const eased = run(f, [], 1.3, 2);
+    expect(eased.width).toBeCloseTo(1920, 0);
+    expect(eased.height).toBeCloseTo(1080, 0);
+    expect(eased.x).toBeCloseTo(0, 0);
+    expect(eased.y).toBeCloseTo(0, 0);
+  });
+
+  it('returns to the face when it reappears', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    run(f, [face(760, 340, 400, 400)], 0, 1);
+    run(f, [], 1, 2);
+    const back = run(f, [face(760, 340, 400, 400)], 3, 1);
+    expect(back.width).toBeCloseTo(995.56, 0);
+  });
+
+  it('reset snaps to the full frame', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    run(f, [face(760, 340, 400, 400)], 0, 1);
+    f.reset();
+    const out = f.update([], 1);
+    expect(out).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  });
+});
