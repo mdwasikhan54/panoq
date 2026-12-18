@@ -1,0 +1,181 @@
+/* Panoq ui-web — shared component styles. Tokens live in
+   @panoq/design-tokens; these variables mirror them so the CSS works
+   standalone in the extension popup and options page. Dark only. */
+:root {
+  --panoq-bg: #0a0a0a;
+  --panoq-surface: #121214;
+  --panoq-surface-container: #1b1b1e;
+  --panoq-text: #f3eceb;
+  --panoq-text-muted: #b8b2ad;
+  --panoq-primary: #ff5a1f;
+  --panoq-on-primary: #0a0a0a;
+  --panoq-outline: #3a3a3e;
+  --panoq-focus: #ff5a1f;
+}
+
+.panoq-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--panoq-text);
+  font: 400 15px/22px "Inter", system-ui, sans-serif;
+}
+.panoq-toggle__switch {
+  width: 52px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panoq-surface-container);
+  cursor: pointer;
+  padding: 4px;
+  transition: background 0.15s ease;
+}
+.panoq-toggle__switch[aria-checked="true"] {
+  background: var(--panoq-primary);
+}
+.panoq-toggle__thumb {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--panoq-text);
+  transition: transform 0.15s ease;
+}
+.panoq-toggle__switch[aria-checked="true"] .panoq-toggle__thumb {
+  transform: translateX(20px);
+}
+.panoq-toggle__switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.panoq-toggle__switch:focus-visible,
+.panoq-button:focus-visible,
+.panoq-segmented__option:focus-visible,
+.panoq-slider__input:focus-visible {
+  outline: 2px solid var(--panoq-focus);
+  outline-offset: 2px;
+}
+
+.panoq-slider {
+  color: var(--panoq-text);
+  font: 400 15px/22px "Inter", system-ui, sans-serif;
+}
+.panoq-slider__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.panoq-slider__value {
+  color: var(--panoq-text-muted);
+  font-size: 13px;
+}
+.panoq-slider__input {
+  width: 100%;
+  height: 32px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.panoq-slider__input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--panoq-primary) var(--panoq-fill, 50%), var(--panoq-surface-container) var(--panoq-fill, 50%));
+}
+.panoq-slider__input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--panoq-primary);
+  border: 2px solid var(--panoq-on-primary);
+}
+.panoq-slider__input::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panoq-surface-container);
+}
+.panoq-slider__input::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panoq-primary);
+}
+.panoq-slider__input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panoq-primary);
+  border: 2px solid var(--panoq-on-primary);
+}
+
+.panoq-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 15px/22px "Inter", system-ui, sans-serif;
+  cursor: pointer;
+  transition: filter 0.15s ease, background 0.15s ease;
+}
+.panoq-button--primary {
+  background: var(--panoq-primary);
+  color: var(--panoq-on-primary);
+}
+.panoq-button--primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.panoq-button--secondary {
+  background: var(--panoq-surface-container);
+  color: var(--panoq-text);
+}
+.panoq-button--secondary:hover:not(:disabled) {
+  background: var(--panoq-surface-container);
+  filter: brightness(1.25);
+}
+.panoq-button--ghost {
+  background: transparent;
+  color: var(--panoq-text);
+}
+.panoq-button--ghost:hover:not(:disabled) {
+  background: var(--panoq-surface-container);
+}
+.panoq-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.panoq-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panoq-surface-container);
+}
+.panoq-segmented__option {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--panoq-text-muted);
+  font: 600 13px/18px "Inter", system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.panoq-segmented__option[aria-pressed="true"] {
+  background: var(--panoq-primary);
+  color: var(--panoq-on-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panoq-toggle__switch,
+  .panoq-toggle__thumb,
+  .panoq-button {
+    transition: none;
+  }
+}
