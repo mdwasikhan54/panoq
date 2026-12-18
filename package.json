@@ -11,7 +11,8 @@
     "privacy": "node tools/privacy-lint.mjs",
     "changeset": "changeset",
     "fetch-models": "node tools/fetch-models.mjs",
-    "verify-models": "node tools/verify-models.mjs"
+    "verify-models": "node tools/verify-models.mjs",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
     "turbo": "^2.3.0",
