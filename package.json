@@ -9,7 +9,9 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "privacy": "node tools/privacy-lint.mjs",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "fetch-models": "node tools/fetch-models.mjs",
+    "verify-models": "node tools/verify-models.mjs"
   },
   "devDependencies": {
     "turbo": "^2.3.0",
