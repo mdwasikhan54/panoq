@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tasksVision": "0.10.14",
+  "models": [
+    {
+      "name": "blaze_face_short_range",
+      "kind": "face-detector",
+      "file": "apps/extension/public/models/blaze_face_short_range.tflite",
+      "source": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+      "bytes": 229746,
+      "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+      "license": "Apache-2.0"
+    }
+  ],
+  "wasm": [
+    {
+      "file": "apps/extension/public/wasm/vision_wasm_internal.js",
+      "bytes": 209826,
+      "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+    },
+    {
+      "file": "apps/extension/public/wasm/vision_wasm_internal.wasm",
+      "bytes": 9423986,
+      "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+    }
+  ],
+  "notes": "SIMD wasm pair only in the spike; every modern Chrome/Firefox/Edge supports SIMD. The nosimd fallback pair and a CPU fallback for the GPU delegate land in Stage C."
+}
