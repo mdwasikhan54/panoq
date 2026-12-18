@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Install on Chrome — Panoq">
+  <h1>Install on Chrome / Brave / Edge</h1>
+  <ol>
+    <li>Download <code>panoq-&lt;version&gt;-chrome.zip</code> from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a>.</li>
+    <li>Unzip it anywhere — keep the folder, deleting it removes the extension.</li>
+    <li>Open <code>chrome://extensions</code> (Brave: <code>brave://extensions</code>, Edge: <code>edge://extensions</code>).</li>
+    <li>Turn on <strong>Developer mode</strong> (top right).</li>
+    <li>Click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+    <li>Pin Panoq in the toolbar. The pinned extension key keeps the same extension ID across reinstalls.</li>
+  </ol>
+  <p>On a managed (school/work) laptop, Developer mode is sometimes blocked by policy — the site says so upfront.</p>
+  <p><a href="/">← Back to Panoq</a></p>
+</Base>
+
+<style>
+  h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  ol { line-height: 2.1; }
+  code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; }
+</style>
