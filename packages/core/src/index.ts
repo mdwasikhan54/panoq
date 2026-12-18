@@ -4,6 +4,7 @@
 // the mobile app and tests.
 export * from './audio';
 export * from './auto-framer';
+export * from './enhance';
 export * from './framing';
 export * from './gestures';
 export * from './one-euro';
