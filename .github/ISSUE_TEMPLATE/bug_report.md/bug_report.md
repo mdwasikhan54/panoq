@@ -11,7 +11,7 @@ labels: bug
 ## Expected
 ## Setup
 - Browser / device:
-- FrameKeep version:
+- Panoq version:
 
 
 
