@@ -4,6 +4,7 @@
 // the mobile app and tests.
 export * from './auto-framer';
 export * from './framing';
+export * from './gestures';
 export * from './one-euro';
 export * from './types';
 export * from './vision-protocol';
