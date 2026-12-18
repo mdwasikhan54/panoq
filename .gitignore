@@ -1,6 +1,11 @@
 node_modules/
 dist/
+.output/
 .turbo/
 *.local
 .DS_Store
-.output/
+# Panoq release material: the pinned extension key (private + public)
+# and the built release zips. Never commit the private key.
+apps/extension/extension-key.pem
+apps/extension/extension-key.json
+releases/
