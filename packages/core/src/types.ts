@@ -1,0 +1,96 @@
+// Shared types: the vocabulary every Panoq platform speaks. The
+// extension (web), the mobile app and the tests all import these —
+// platforms only supply a Tracker adapter and read PanoqSettings.
+import type { FaceBox } from './vision-protocol';
+
+export interface Keypoint {
+  x: number;
+  y: number;
+}
+
+/** One detected face: its box plus the 6 BlazeFace keypoints (may be empty). */
+export interface Detection {
+  box: FaceBox;
+  keypoints: Keypoint[];
+}
+
+/** A face box with no keypoints is a valid Detection. */
+export function toDetection(face: FaceBox): Detection {
+  return { box: face, keypoints: [] };
+}
+
+/** A platform's face tracker. TFrame is the platform's frame type
+ *  (ImageBitmap on the web, a native frame handle on mobile). */
+export interface Tracker<TFrame> {
+  readonly kind: string;
+  init(): Promise<void>;
+  detect(frame: TFrame): Promise<Detection[]>;
+  dispose(): void;
+}
+
+export interface FramingSettings {
+  enabled: boolean;
+  /** Fraction of the face-box size added as breathing room. */
+  padding: number;
+  /** 1 = padding rect as-is; >1 = tighter crop around the face centre. */
+  zoom: number;
+  /** 0 = snap instantly; 1 = never move. Applied per frame. */
+  smoothing: number;
+}
+
+export type EnhancementPreset = 'off' | 'auto' | 'low-light' | 'crisp';
+
+export interface FeatureFlags {
+  clapToggle: boolean;
+  snapVanish: boolean;
+  wavePan: boolean;
+  thumbsUp: boolean;
+  lookAwayMute: boolean;
+  spotlight: boolean;
+}
+
+export interface PanoqSettings {
+  framing: FramingSettings;
+  enhancement: EnhancementPreset;
+  features: FeatureFlags;
+  /** KeyboardEvent.code for the panic key (instant OFF). */
+  panicKey: string;
+}
+
+export const DEFAULT_SETTINGS: PanoqSettings = {
+  framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 },
+  enhancement: 'auto',
+  features: {
+    clapToggle: true,
+    snapVanish: true,
+    wavePan: true,
+    thumbsUp: true,
+    lookAwayMute: true,
+    spotlight: true,
+  },
+  panicKey: 'KeyP',
+};
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Merge a partial settings object over the defaults, clamping every
+ *  numeric range so a bad stored value can never break framing. */
+export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSettings {
+  const framing = { ...DEFAULT_SETTINGS.framing, ...(partial.framing ?? {}) };
+  const features = { ...DEFAULT_SETTINGS.features, ...(partial.features ?? {}) };
+  return {
+    framing: {
+      enabled: framing.enabled,
+      padding: clamp(framing.padding, 0, 1),
+      zoom: clamp(framing.zoom, 1, 3),
+      smoothing: clamp(framing.smoothing, 0, 0.95),
+    },
+    enhancement: ['off', 'auto', 'low-light', 'crisp'].includes(partial.enhancement ?? '')
+      ? (partial.enhancement as EnhancementPreset)
+      : DEFAULT_SETTINGS.enhancement,
+    features,
+    panicKey: typeof partial.panicKey === 'string' && partial.panicKey.length > 0 ? partial.panicKey : DEFAULT_SETTINGS.panicKey,
+  };
+}
