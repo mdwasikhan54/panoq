@@ -1,19 +1,34 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, what is still missing, and what is coming in v1.0.1.">
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0 and v1.0.1, and what is still missing.">
   <div class="legal">
     <h1>Changelog</h1>
     <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
 
-    <h2>Unreleased — on main, shipping in v1.0.1</h2>
+    <h2><span class="version">v1.0.1</span> — 19 December 2026</h2>
+    <p>A bug-fix release: no new features, only fixes found by testing v1.0.0 and by the external code reviews.</p>
     <ul>
-      <li>Fixed: the “Be right back” and palm-shield cards could never clear on their own — once shown, the pipeline stopped sensing, so the video never came back. The card decision now runs after face and gesture sensing.</li>
-      <li>Fixed: the popup showed v0.1.0 — the core version string now says 1.0.0.</li>
+      <li>Fixed: the “Be right back” card over a live call — a tracker that failed or was still loading used to read as “no face”, so look-away mute covered the call even with the face in frame. The tracker now reports failure as unknown, and look-away only runs after a real result.</li>
+      <li>Fixed: a tracker that failed to load never recovered — init now waits up to 15 s per attempt, and a watchdog retries a failed load every 10 s.</li>
+      <li>Fixed: a GPU memory leak — MediaPipe masks and frame bitmaps are now released after every inference.</li>
+      <li>Fixed: the inference host channel — it only accepts messages from its parent page, and answers only to the call site's origin.</li>
+      <li>Fixed: gesture and segment models that stayed dead after a failed load — they now retry after a short cooldown.</li>
+      <li>Fixed: the site fonts are now self-hosted — the landing page makes no third-party requests at all.</li>
+      <li>Fixed: the docs told three different truths — Firefox signing (there is none; it is a temporary add-on), an Android APK that does not exist yet, and “10 times a second” (up to 10). One honest statement everywhere now.</li>
+      <li>Fixed: popup controls past Chrome's 600 px cap were unreachable — the popup now scrolls, and long hostnames wrap.</li>
+      <li>Fixed: “Reset to defaults” only reset three settings — it now restores all of them; the panic-key capture can be cancelled with Escape.</li>
+      <li>Fixed: settings leaked to page scripts — only the current site's flag is mirrored onto the page now.</li>
+      <li>Fixed: mobile empty-state text was invisible, the HUD sat under the notch, white-on-orange text failed contrast, a failed recording stuck the button on “Stop”, a bad frame could kill the processor, and Skia objects leaked — all fixed, and both screens use the design tokens.</li>
+      <li>Fixed: the crop aspect drifted off 16:9 mid-move and warped the picture — it is re-fit on every frame now.</li>
+      <li>Fixed: a hidden tab froze the call — a timer drives the pipeline while the tab is hidden.</li>
+      <li>Fixed: shield and spotlight stuck when gestures went off — both clear at once now.</li>
+      <li>Fixed: the WebGL context leaked on every stop — it is released now.</li>
+      <li>Fixed: the “Be right back” and palm-shield cards could never clear on their own — the card decision now runs after face and gesture sensing.</li>
+      <li>Fixed: the popup showed v0.1.0 — the core version string now says 1.0.1.</li>
       <li>Fixed: the popup rendered nothing (a black bar) — the bundle contained two copies of React; the build now dedupes React.</li>
       <li>Fixed: the WebGL overlay rendered upside down — video and cards flipped vertically on Meet.</li>
       <li>Fixed: the privacy page failed to build — a wrong import path.</li>
-      <li>New: this landing page — a full redesign with an animated framing demo, richer content, and About, Terms and Changelog pages.</li>
     </ul>
 
     <h2><span class="version">v1.0.0</span> — 19 December 2026</h2>
@@ -39,7 +54,7 @@ import Base from '../layouts/Base.astro';
     </ul>
     <h3>Firefox</h3>
     <ul>
-      <li>Manifest V3 with the gecko id, strict minimum 128.0 (MAIN world), host-permission flow behind the popup button, smoke test (18 checks), install guide. Free unlisted AMO signing documented.</li>
+      <li>Manifest V3 with the gecko id, strict minimum 128.0 (MAIN world), host-permission flow behind the popup button, smoke test (18 checks), install guide. Installed as a temporary add-on (a signed build is planned, not set up yet).</li>
     </ul>
     <h3>Android</h3>
     <ul>
