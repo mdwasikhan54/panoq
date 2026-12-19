@@ -6,10 +6,14 @@
 // the canvas part is thin DOM glue.
 import type { CardContent } from '@panoq/core';
 
+// Card palette — these literals mirror @panoq/design-tokens (the
+// extension does not depend on the tokens package; the values must
+// stay in sync with COLORS there). The title used to be pure white
+// and the subtitle a third muted grey; both are now the tokens.
 export const CARD_BG = '#0a0a0a';
 export const CARD_ACCENT = '#ff5a1f';
-export const CARD_TITLE = '#ffffff';
-export const CARD_SUBTITLE = '#a1a1aa';
+export const CARD_TITLE = '#F3ECEB';
+export const CARD_SUBTITLE = '#B8B2AD';
 
 export interface CardLayout {
   titleFontPx: number;
