@@ -25,12 +25,6 @@ const vars = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -144,6 +138,45 @@ const vars = {
 </html>
 
 <style define:vars={vars}>
+  /* Self-hosted fonts — the site makes no third-party requests at
+   * all (Google Fonts would send every visitor's IP + user agent to
+   * Google, which contradicts the no-telemetry promise). The woff2
+   * files live in public/fonts/ and are served from this site. */
+  @font-face {
+    font-family: "DotGothic16";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/dotgothic16-400.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/inter.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("/fonts/inter.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/inter.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("/fonts/jetbrains-mono-600.woff2") format("woff2");
+  }
   :root {
     color-scheme: dark;
   }
