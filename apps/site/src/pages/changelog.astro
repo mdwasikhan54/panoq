@@ -1,10 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0 and v1.0.1, and what is still missing.">
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1 and v1.0.2, and what is still missing.">
   <div class="legal">
     <h1>Changelog</h1>
     <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
+
+    <h2><span class="version">v1.0.2</span> — 20 December 2026</h2>
+    <p>A bug-fix release: no new features, only fixes found by testing v1.0.1 live on Meet.</p>
+    <ul>
+      <li>Fixed: the video looked posterised, like a cartoon — the WebGL sharpen kernel's centre weight was wrong, so flat areas went black. The weight is now 9, with a test locking it.</li>
+      <li>Fixed: face detection never ran at all — the pipeline loop ran at 61 fps but the tracker reported zero detects and no error, because the video could not be bitmapped and the failure was swallowed. Detection now falls back to a 2D canvas frame, and bitmap failures are counted in the diagnostics.</li>
+    </ul>
 
     <h2><span class="version">v1.0.1</span> — 19 December 2026</h2>
     <p>A bug-fix release: no new features, only fixes found by testing v1.0.0 and by the external code reviews.</p>
