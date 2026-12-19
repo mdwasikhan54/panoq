@@ -1,7 +1,7 @@
 // Shared types: the vocabulary every Panoq platform speaks. The
 // extension (web), the mobile app and the tests all import these —
 // platforms only supply a Tracker adapter and read PanoqSettings.
-import type { FaceBox } from './vision-protocol';
+import type { FaceBox, GestureResult } from './vision-protocol';
 
 export interface Keypoint {
   x: number;
@@ -25,6 +25,8 @@ export interface Tracker<TFrame> {
   readonly kind: string;
   init(): Promise<void>;
   detect(frame: TFrame): Promise<Detection[]>;
+  /** Optional: hand-gesture recognition (extension only; mobile has its own). */
+  detectGestures?(frame: TFrame): Promise<GestureResult[]>;
   dispose(): void;
 }
 
@@ -46,6 +48,7 @@ export interface FeatureFlags {
   wavePan: boolean;
   thumbsUp: boolean;
   lookAwayMute: boolean;
+  palmShield: boolean;
   spotlight: boolean;
 }
 
@@ -68,6 +71,7 @@ export const DEFAULT_SETTINGS: PanoqSettings = {
     wavePan: true,
     thumbsUp: true,
     lookAwayMute: true,
+    palmShield: true,
     spotlight: true,
   },
   panicKey: 'KeyP',
