@@ -24,11 +24,13 @@ describe('createInferenceHost', () => {
       postToPage: (msg) => toPage.push(msg),
       wasmBaseUrl: 'chrome-extension://x/wasm/',
       modelPath: 'chrome-extension://x/models/face.tflite',
+      gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
     });
     expect(posted[0]!.msg).toEqual({
       type: 'panoq-init',
       wasmBaseUrl: 'chrome-extension://x/wasm/',
       modelPath: 'chrome-extension://x/models/face.tflite',
+      gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
     });
     expect(host.ready).toBe(false);
     worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-worker-ready' } }));
@@ -43,6 +45,7 @@ describe('createInferenceHost', () => {
       postToPage: () => undefined,
       wasmBaseUrl: 'w',
       modelPath: 'm',
+      gestureModelPath: 'g',
     });
     host.handlePageMessage({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
     expect(posted[1]!.msg).toEqual({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
@@ -57,6 +60,7 @@ describe('createInferenceHost', () => {
       postToPage: (msg) => toPage.push(msg),
       wasmBaseUrl: 'w',
       modelPath: 'm',
+      gestureModelPath: 'g',
     });
     worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-detect-result', id: 3, boxes: [] } }));
     worker.onmessage!(new MessageEvent('message', { data: { type: 'something-else' } }));
@@ -74,8 +78,41 @@ describe('createInferenceHost', () => {
       postToPage: (msg) => toPage.push(msg),
       wasmBaseUrl: 'w',
       modelPath: 'm',
+      gestureModelPath: 'g',
     });
     worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-worker-error', message: 'wasm failed' } }));
     expect(toPage).toEqual([{ type: 'panoq-host-error', message: 'wasm failed' }]);
+  });
+});
+
+describe('gesture relay', () => {
+  it('forwards gesture requests to the worker and results back to the page', () => {
+    const { worker, posted } = fakeWorker();
+    const toPage: unknown[] = [];
+    const host = createInferenceHost({
+      workerFactory: () => worker,
+      postToPage: (msg) => toPage.push(msg),
+      wasmBaseUrl: 'w',
+      modelPath: 'm',
+      gestureModelPath: 'g',
+    });
+    host.handlePageMessage({ type: 'panoq-gesture', id: 9, bitmap: fakeBitmap });
+    expect(posted[1]!.msg).toEqual({ type: 'panoq-gesture', id: 9, bitmap: fakeBitmap });
+    expect(posted[1]!.transfer).toEqual([fakeBitmap]);
+    worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-gesture-result', id: 9, gestures: [] } }));
+    expect(toPage).toContainEqual({ type: 'panoq-gesture-result', id: 9, gestures: [] });
+  });
+
+  it('ignores a gesture request without a bitmap', () => {
+    const { worker, posted } = fakeWorker();
+    const host = createInferenceHost({
+      workerFactory: () => worker,
+      postToPage: () => undefined,
+      wasmBaseUrl: 'w',
+      modelPath: 'm',
+      gestureModelPath: 'g',
+    });
+    host.handlePageMessage({ type: 'panoq-gesture', id: 9 });
+    expect(posted).toHaveLength(1); // only the init message
   });
 });
