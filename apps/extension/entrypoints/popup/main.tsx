@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PANOQ_VERSION } from '@panoq/core';
 import { Button, SegmentedControl, Slider, Toggle } from '@panoq/ui-web';
@@ -11,13 +12,30 @@ const FEATURE_LABELS = [
   ['wavePan', 'Wave to pan'],
   ['thumbsUp', 'Thumbs-up'],
   ['lookAwayMute', 'Look-away mute'],
+  ['palmShield', 'Palm shield'],
+  ['photoBooth', 'Photo booth'],
   ['spotlight', 'Spotlight'],
 ] as const;
 
 function Popup() {
   const [settings, patch] = useSettings();
+  const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
   const host = location.hostname;
   const siteOn = settings.sites[host] ?? true;
+
+  const takePhoto = async () => {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return;
+      const res = await chrome.tabs.sendMessage(tab.id, { type: 'panoq-photo' });
+      if (res?.ok) {
+        setPhotoState('saved');
+        setTimeout(() => setPhotoState('idle'), 2000);
+      }
+    } catch {
+      // No content script on this tab — nothing to capture.
+    }
+  };
 
   const copyDiagnostics = async () => {
     const diagnostics = {
@@ -107,6 +125,14 @@ function Popup() {
           />
         ))}
       </section>
+
+      {settings.features.photoBooth && (
+        <section className="panoq-popup__row">
+          <Button variant="secondary" onClick={() => void takePhoto()}>
+            {photoState === 'saved' ? 'Photo saved ✓' : '📸 Take photo'}
+          </Button>
+        </section>
+      )}
 
       <section className="panoq-popup__row">
         <Button variant="secondary" onClick={() => void copyDiagnostics()}>
