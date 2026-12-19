@@ -92,6 +92,17 @@ function Options() {
           value={settings.enhancement}
           onChange={(v) => void patch({ enhancement: v })}
         />
+        <SegmentedControl
+          label="Background — blur, dim or replace the background behind you"
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'blur', label: 'Blur' },
+            { value: 'dim', label: 'Dim' },
+            { value: 'replace', label: 'Replace' },
+          ]}
+          value={settings.backgroundEffect}
+          onChange={(v) => void patch({ backgroundEffect: v })}
+        />
       </section>
 
       <section>
