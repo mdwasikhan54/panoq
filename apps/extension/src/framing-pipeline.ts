@@ -33,6 +33,7 @@ import { renderCard } from './card-renderer';
 import { spotlightDetection } from './spotlight';
 import { SnapRenderer } from './snap-renderer';
 import { BackgroundEffectRenderer } from './background-effect';
+import { powerProfile } from '@panoq/core';
 import { ReactionOverlay, renderReaction } from './reactions';
 import {
   degradationFor,
@@ -260,7 +261,10 @@ export class FramingPipeline {
     const fh = video.videoHeight;
     const settings = this.deps.getSettings();
     const now = performance.now();
-    const detectInterval = detectIntervalFor(this.degradation);
+    const power = powerProfile(settings.lowPower);
+    // Low power floors the detect cadence at 200 ms; the degradation
+    // ladder can still slow it further.
+    const detectInterval = Math.max(detectIntervalFor(this.degradation), power.detectIntervalMs);
     if (detectInterval > 0 && now - this.lastDetect >= detectInterval && !this.detectInFlight) {
       this.lastDetect = now;
       this.detectInFlight = true;
@@ -290,6 +294,7 @@ export class FramingPipeline {
     // snap vanish is on — otherwise the close falls between samples.
     const gestureInterval = settings.features.snapVanish ? 100 : 200;
     if (
+      power.handsEnabled &&
       (settings.features.thumbsUp ||
         settings.features.wavePan ||
         settings.features.palmShield ||
@@ -396,8 +401,13 @@ export class FramingPipeline {
         ? [spotlightDetection(this.spotlight.x, this.spotlight.y, fw, fh)]
         : this.lastDetections;
     const target = framer.update(detections, now / 1000);
+    // The output cap is the smallest of the power profile, the
+    // site profile and the degradation ladder.
+    const maxOutputHeight = Math.min(power.maxOutputHeight, this.deps.maxOutputHeight ?? 720);
     const size =
-      this.degradation >= 3 ? computeOutputSize(fw, fh, 854, Math.min(480, this.deps.maxOutputHeight ?? 720)) : computeOutputSize(fw, fh, 1280, this.deps.maxOutputHeight ?? 720);
+      this.degradation >= 3
+        ? computeOutputSize(fw, fh, 854, Math.min(480, maxOutputHeight))
+        : computeOutputSize(fw, fh, 1280, maxOutputHeight);
     // Re-measure the frame twice a second and ease the enhancement
     // values toward the new ones, so the picture never flickers.
     if (now - this.lastAnalyze >= ANALYZE_INTERVAL_MS) {
@@ -448,7 +458,7 @@ export class FramingPipeline {
       settings.backgroundEffect !== 'off' &&
       !this.snapActive &&
       this.deps.tracker.segment &&
-      now - this.lastBgSegment >= 500
+      now - this.lastBgSegment >= power.backgroundSegmentMs
     ) {
       void this.segmentBackground(now);
     }
