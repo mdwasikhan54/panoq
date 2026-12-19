@@ -1,125 +1,177 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createInferenceHost, type WorkerLike } from './inference-host';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-function fakeWorker() {
-  const posted: { msg: unknown; transfer?: Transferable[] }[] = [];
-  const worker: WorkerLike = {
-    postMessage: (msg, transfer) => {
-      posted.push({ msg, transfer });
-    },
-    onmessage: null,
-    terminate: vi.fn(),
-  };
-  return { worker, posted };
-}
+const mocks = vi.hoisted(() => ({
+  forVisionTasks: vi.fn(),
+  createDetector: vi.fn(),
+  createRecognizer: vi.fn(),
+  createSegmenter: vi.fn(),
+}));
+
+vi.mock('@mediapipe/tasks-vision', () => ({
+  FilesetResolver: { forVisionTasks: mocks.forVisionTasks },
+  FaceDetector: { createFromOptions: mocks.createDetector },
+  GestureRecognizer: { createFromOptions: mocks.createRecognizer },
+  ImageSegmenter: { createFromOptions: mocks.createSegmenter },
+}));
+
+import { createInferenceHost } from './inference-host';
 
 const fakeBitmap = { close: () => undefined } as unknown as ImageBitmap;
 
+function fakeDetector() {
+  return {
+    detectForVideo: vi.fn(() => ({
+      detections: [
+        {
+          boundingBox: { originX: 10, originY: 20, width: 30, height: 40 },
+          categories: [{ score: 0.9 }],
+        },
+      ],
+    })),
+    close: vi.fn(),
+  };
+}
+
+function fakeRecognizer() {
+  return {
+    recognizeForVideo: vi.fn(() => ({
+      gestures: [[{ categoryName: 'Pointing_Up', score: 0.8 }]],
+      handedness: [[{ categoryName: 'Right' }]],
+      landmarks: [[{ x: 0.5, y: 0.5 }]],
+    })),
+    close: vi.fn(),
+  };
+}
+
+function fakeSegmenter() {
+  return {
+    segmentForVideo: vi.fn(() => ({
+      confidenceMasks: [{ getAsFloat32Array: () => new Float32Array([0.1, 0.9]), width: 2, height: 1 }],
+    })),
+    close: vi.fn(),
+  };
+}
+
+function makeHost(toPage: (msg: unknown, transfer?: Transferable[]) => void = () => undefined) {
+  return createInferenceHost({
+    postToPage: toPage,
+    wasmBaseUrl: 'chrome-extension://x/wasm/',
+    modelPath: 'chrome-extension://x/models/face.tflite',
+    gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
+    segmentModelPath: 'chrome-extension://x/models/selfie_segmenter.tflite',
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.forVisionTasks.mockResolvedValue({ fakeVision: true });
+  mocks.createDetector.mockResolvedValue(fakeDetector());
+  mocks.createRecognizer.mockResolvedValue(fakeRecognizer());
+  mocks.createSegmenter.mockResolvedValue(fakeSegmenter());
+});
+
 describe('createInferenceHost', () => {
-  it('sends init to the worker and reports ready to the page', () => {
-    const { worker, posted } = fakeWorker();
+  it('loads wasm + detector and reports ready to the page', async () => {
     const toPage: unknown[] = [];
-    const host = createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: (msg) => toPage.push(msg),
-      wasmBaseUrl: 'chrome-extension://x/wasm/',
-      modelPath: 'chrome-extension://x/models/face.tflite',
-      gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
-      segmentModelPath: 'chrome-extension://x/models/selfie_segmenter.tflite',
-    });
-    expect(posted[0]!.msg).toEqual({
-      type: 'panoq-init',
-      wasmBaseUrl: 'chrome-extension://x/wasm/',
-      modelPath: 'chrome-extension://x/models/face.tflite',
-      gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
-      segmentModelPath: 'chrome-extension://x/models/selfie_segmenter.tflite',
-    });
+    const host = makeHost((msg) => toPage.push(msg));
     expect(host.ready).toBe(false);
-    worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-worker-ready' } }));
-    expect(host.ready).toBe(true);
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    expect(mocks.forVisionTasks).toHaveBeenCalledWith('chrome-extension://x/wasm/');
+    expect(mocks.createDetector).toHaveBeenCalledTimes(1);
     expect(toPage).toEqual([{ type: 'panoq-host-ready' }]);
   });
 
-  it('forwards detect requests with the bitmap transferred', () => {
-    const { worker, posted } = fakeWorker();
-    const host = createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: () => undefined,
-      wasmBaseUrl: 'w',
-      modelPath: 'm',
-      gestureModelPath: 'g',
-      segmentModelPath: 's',
+  it('reports init failure to the page', async () => {
+    mocks.forVisionTasks.mockRejectedValueOnce(new Error('Wasm code generation disallowed by embedder'));
+    const toPage: unknown[] = [];
+    makeHost((msg) => toPage.push(msg));
+    await vi.waitFor(() => expect(toPage).toHaveLength(1));
+    expect(toPage).toEqual([
+      { type: 'panoq-host-error', message: 'Error: Wasm code generation disallowed by embedder' },
+    ]);
+  });
+
+  it('falls back to the CPU delegate when GPU creation throws', async () => {
+    const detector = fakeDetector();
+    mocks.createDetector
+      .mockRejectedValueOnce(new Error('no GL context'))
+      .mockResolvedValueOnce(detector);
+    const host = makeHost();
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    expect(mocks.createDetector).toHaveBeenCalledTimes(2);
+    expect(mocks.createDetector.mock.calls[0]![1]).toMatchObject({
+      baseOptions: { delegate: 'GPU' },
     });
+    expect(mocks.createDetector.mock.calls[1]![1]).toMatchObject({
+      baseOptions: { delegate: 'CPU' },
+    });
+  });
+
+  it('answers detect with mapped boxes', async () => {
+    const toPage: unknown[] = [];
+    const host = makeHost((msg) => toPage.push(msg));
+    await vi.waitFor(() => expect(host.ready).toBe(true));
     host.handlePageMessage({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
-    expect(posted[1]!.msg).toEqual({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
-    expect(posted[1]!.transfer).toEqual([fakeBitmap]);
+    expect(toPage).toContainEqual({
+      type: 'panoq-detect-result',
+      id: 7,
+      boxes: [{ x: 10, y: 20, width: 30, height: 40, score: 0.9 }],
+    });
   });
 
-  it('relays worker results back to the page and ignores unknown messages', () => {
-    const { worker, posted } = fakeWorker();
+  it('answers detect-error before the detector is ready', () => {
     const toPage: unknown[] = [];
-    const host = createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: (msg) => toPage.push(msg),
-      wasmBaseUrl: 'w',
-      modelPath: 'm',
-      gestureModelPath: 'g',
-      segmentModelPath: 's',
-    });
-    worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-detect-result', id: 3, boxes: [] } }));
-    worker.onmessage!(new MessageEvent('message', { data: { type: 'something-else' } }));
-    expect(toPage).toEqual([{ type: 'panoq-detect-result', id: 3, boxes: [] }]);
-    expect(posted).toHaveLength(1); // only init; unknown page messages are dropped
+    const host = makeHost((msg) => toPage.push(msg));
+    host.handlePageMessage({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
+    expect(toPage).toEqual([{ type: 'panoq-detect-error', id: 7, message: 'detector not ready' }]);
+    expect(host.ready).toBe(false);
+  });
+
+  it('ignores unknown messages and messages without a bitmap', async () => {
+    const toPage: unknown[] = [];
+    const host = makeHost((msg) => toPage.push(msg));
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    toPage.length = 0;
     host.handlePageMessage({ type: 'something-else' });
-    expect(posted).toHaveLength(1);
-  });
-
-  it('reports worker errors to the page', () => {
-    const { worker } = fakeWorker();
-    const toPage: unknown[] = [];
-    createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: (msg) => toPage.push(msg),
-      wasmBaseUrl: 'w',
-      modelPath: 'm',
-      gestureModelPath: 'g',
-      segmentModelPath: 's',
-    });
-    worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-worker-error', message: 'wasm failed' } }));
-    expect(toPage).toEqual([{ type: 'panoq-host-error', message: 'wasm failed' }]);
+    host.handlePageMessage({ type: 'panoq-detect', id: 1 });
+    host.handlePageMessage({ type: 'panoq-gesture', id: 9 });
+    expect(toPage).toEqual([]);
   });
 });
 
-describe('gesture relay', () => {
-  it('forwards gesture requests to the worker and results back to the page', () => {
-    const { worker, posted } = fakeWorker();
+describe('gesture + segment', () => {
+  it('lazily loads the recognizer and forwards gesture results', async () => {
     const toPage: unknown[] = [];
-    const host = createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: (msg) => toPage.push(msg),
-      wasmBaseUrl: 'w',
-      modelPath: 'm',
-      gestureModelPath: 'g',
-      segmentModelPath: 's',
-    });
+    const host = makeHost((msg) => toPage.push(msg));
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    expect(mocks.createRecognizer).not.toHaveBeenCalled();
     host.handlePageMessage({ type: 'panoq-gesture', id: 9, bitmap: fakeBitmap });
-    expect(posted[1]!.msg).toEqual({ type: 'panoq-gesture', id: 9, bitmap: fakeBitmap });
-    expect(posted[1]!.transfer).toEqual([fakeBitmap]);
-    worker.onmessage!(new MessageEvent('message', { data: { type: 'panoq-gesture-result', id: 9, gestures: [] } }));
-    expect(toPage).toContainEqual({ type: 'panoq-gesture-result', id: 9, gestures: [] });
+    await vi.waitFor(() =>
+      expect(toPage).toContainEqual({
+        type: 'panoq-gesture-result',
+        id: 9,
+        gestures: [
+          {
+            category: 'Pointing_Up',
+            score: 0.8,
+            handedness: 'Right',
+            landmarks: [{ x: 0.5, y: 0.5 }],
+          },
+        ],
+      }),
+    );
+    expect(mocks.createRecognizer).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores a gesture request without a bitmap', () => {
-    const { worker, posted } = fakeWorker();
-    const host = createInferenceHost({
-      workerFactory: () => worker,
-      postToPage: () => undefined,
-      wasmBaseUrl: 'w',
-      modelPath: 'm',
-      gestureModelPath: 'g',
-      segmentModelPath: 's',
-    });
-    host.handlePageMessage({ type: 'panoq-gesture', id: 9 });
-    expect(posted).toHaveLength(1); // only the init message
+  it('forwards segment masks with the buffer transferred', async () => {
+    const posted: { msg: unknown; transfer?: Transferable[] }[] = [];
+    const host = makeHost((msg, transfer) => posted.push({ msg, transfer }));
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    host.handlePageMessage({ type: 'panoq-segment', id: 4, bitmap: fakeBitmap });
+    await vi.waitFor(() => expect(posted.length).toBeGreaterThan(1));
+    const seg = posted.find((p) => (p.msg as { type?: string }).type === 'panoq-segment-result');
+    expect(seg).toBeDefined();
+    expect((seg!.msg as { mask: Float32Array; width: number; height: number }).width).toBe(2);
+    expect(seg!.transfer).toHaveLength(1);
   });
 });
