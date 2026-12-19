@@ -47,6 +47,9 @@ export const BENCHMARK_WINDOW_MS = 2000;
 export interface FramingPipelineDeps {
   tracker: Tracker<ImageBitmap>;
   getSettings: () => PanoqSettings;
+  /** Tallest output for this site (Zoom and Teams both cap at 720p).
+   *  Defaults to 720. */
+  maxOutputHeight?: number;
   /** Override for environments without WebGL2 (tests, fallback). */
   createCompositor?: (canvas: HTMLCanvasElement) => WebGLCompositor | null;
   /** A/B wipe position across the output (0..1); -1 disables it. */
@@ -220,7 +223,7 @@ export class FramingPipeline {
   private ensureFramer(fw: number, fh: number, settings: PanoqSettings): AutoFramer {
     const key = `${fw}x${fh}:${settings.framing.padding}:${settings.framing.zoom}:${settings.framing.smoothing}`;
     if (!this.autoFramer || this.lastFramingKey !== key) {
-      const size = computeOutputSize(fw, fh);
+      const size = computeOutputSize(fw, fh, 1280, this.deps.maxOutputHeight ?? 720);
       this.autoFramer = new AutoFramer({
         ...DEFAULT_AUTO_FRAMER,
         frame: { width: fw, height: fh },
@@ -389,7 +392,7 @@ export class FramingPipeline {
         : this.lastDetections;
     const target = framer.update(detections, now / 1000);
     const size =
-      this.degradation >= 3 ? computeOutputSize(fw, fh, 854, 480) : computeOutputSize(fw, fh);
+      this.degradation >= 3 ? computeOutputSize(fw, fh, 854, Math.min(480, this.deps.maxOutputHeight ?? 720)) : computeOutputSize(fw, fh, 1280, this.deps.maxOutputHeight ?? 720);
     // Re-measure the frame twice a second and ease the enhancement
     // values toward the new ones, so the picture never flickers.
     if (now - this.lastAnalyze >= ANALYZE_INTERVAL_MS) {
