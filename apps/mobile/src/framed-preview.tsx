@@ -8,11 +8,13 @@
 // first detection lands the target is null and the raw frame renders.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 import { Camera, useSkiaFrameProcessor, type CameraDevice } from 'react-native-vision-camera';
 import { useTensorflowModel } from 'react-native-fast-tflite';
 import { useResizePlugin } from 'vision-camera-resize-plugin';
 import { AlphaType, Canvas, ColorType, Picture, Skia, type SkImage, type SkPicture } from '@shopify/react-native-skia';
+import { COLORS } from '@panoq/design-tokens';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { photoFilename, uint8ToBase64 } from './capture';
@@ -71,6 +73,7 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
   const lookAwayRef = useRef<LookAwayDetector | null>(null);
   const monitorRef = useRef<MobileAudioMonitor | null>(null);
+  const insets = useSafeAreaInsets();
 
   // Double-clap toggles the preview (VisionCamera releases the device
   // while inactive, so this is the true camera release on mobile).
@@ -93,7 +96,8 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const { model } = useTensorflowModel(MODEL_PATH, 'android-gpu');
   const { resize } = useResizePlugin();
 
-  const onFrameBytes = useCallback(
+  /** The detection + framer step, guarded by onFrameBytes below. */
+  const frameBytesInner = useCallback(
     (rgb: Uint8Array, frameWidth: number, frameHeight: number) => {
       if (!model) return;
       if (!frameSizeRef.current) {
@@ -158,6 +162,20 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       };
     },
     [model, target],
+  );
+
+  /** Guarded entry point the worklet calls: a bad frame (or a model
+   * hiccup) must never take the preview down — log it and let the
+   * next frame try. */
+  const onFrameBytes = useCallback(
+    (rgb: Uint8Array, frameWidth: number, frameHeight: number) => {
+      try {
+        frameBytesInner(rgb, frameWidth, frameHeight);
+      } catch (e) {
+        console.warn('[panoq] frame detection failed', e);
+      }
+    },
+    [frameBytesInner],
   );
 
   /** Gesture results arrive from the worklet (raw plugin output). */
@@ -249,144 +267,166 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
     const camera = cameraRef.current;
     if (!camera) return;
     if (recording) {
-      camera.stopRecording();
+      try {
+        camera.stopRecording();
+      } catch {
+        // The stop failed — drop the recording state instead of
+        // leaving the button stuck on "Stop" forever.
+        setRecording(false);
+      }
       return;
     }
     void (async () => {
-      if (!mediaPermission?.granted) {
-        const res = await requestMediaPermission();
-        if (!res.granted) return;
+      try {
+        if (!mediaPermission?.granted) {
+          const res = await requestMediaPermission();
+          if (!res.granted) return;
+        }
+        setRecording(true);
+        await camera.startRecording({
+          fileType: 'mp4',
+          onRecordingFinished: (video) => {
+            setRecording(false);
+            void MediaLibrary.createAssetAsync(video.path).catch(() => {});
+          },
+          onRecordingError: () => setRecording(false),
+        });
+      } catch {
+        // startRecording threw (camera busy, no permission at the
+        // native level) — the state must not stick on "Stop".
+        setRecording(false);
       }
-      setRecording(true);
-      await camera.startRecording({
-        fileType: 'mp4',
-        onRecordingFinished: (video) => {
-          setRecording(false);
-          void MediaLibrary.createAssetAsync(video.path).catch(() => {});
-        },
-        onRecordingError: () => setRecording(false),
-      });
     })();
   }, [recording, mediaPermission, requestMediaPermission]);
 
   const frameProcessor = useSkiaFrameProcessor(
     (frame) => {
       'worklet';
-      frameCount.value += 1;
-      // Gesture poll: every 6th frame (~200 ms at 30 fps, the same
-      // cadence as the extension). The plugin returns null when it is
-      // absent (before prebuild), so nothing reaches JS then.
-      // Low power is the face-only profile: the hands plugin is not
-      // polled at all.
-      if (!lowPower.value && frameCount.value % 6 === 0) {
-        const raw = callHandsPlugin(frame);
-        if (raw != null) runOnJS(onGestures)(raw);
-      }
-      // Plate: the room is empty, so this frame IS the background.
-      if (plateRequest.value) {
-        plateRequest.value = false;
-        const plateImage = frame.__skImage;
-        if (plateImage) {
-          const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
-          if (surface) {
-            const canvas = surface.getCanvas();
-            canvas.drawImage(plateImage, 0, 0);
-            const snapshot = surface.makeImageSnapshot();
-            if (snapshot) {
-              const bytes = snapshot.encodeToBytes();
-              if (bytes) runOnJS(onPlate)(bytes);
+      try {
+        frameCount.value += 1;
+        // Gesture poll: every 6th frame (~200 ms at 30 fps, the same
+        // cadence as the extension). The plugin returns null when it is
+        // absent (before prebuild), so nothing reaches JS then.
+        // Low power is the face-only profile: the hands plugin is not
+        // polled at all.
+        if (!lowPower.value && frameCount.value % 6 === 0) {
+          const raw = callHandsPlugin(frame);
+          if (raw != null) runOnJS(onGestures)(raw);
+        }
+        // Plate: the room is empty, so this frame IS the background.
+        if (plateRequest.value) {
+          plateRequest.value = false;
+          const plateImage = frame.__skImage;
+          if (plateImage) {
+            const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
+            if (surface) {
+              const canvas = surface.getCanvas();
+              canvas.drawImage(plateImage, 0, 0);
+              const snapshot = surface.makeImageSnapshot();
+              if (snapshot) {
+                const bytes = snapshot.encodeToBytes();
+                snapshot.dispose();
+                if (bytes) runOnJS(onPlate)(bytes);
+              }
+              surface.dispose();
             }
           }
         }
-      }
-      // Snap: segment the person and sample the frame colours at mask
-      // resolution, in one pass, then hand both to JS.
-      if (snapRequest.value) {
-        snapRequest.value = false;
-        const maskRaw = callSegmentPlugin(frame);
-        const snapImage = frame.__skImage;
-        if (snapImage && maskRaw != null) {
-          const surface = Skia.Surface.MakeOffscreen(SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
-          if (surface) {
-            const canvas = surface.getCanvas();
-            const paint = Skia.Paint();
-            const src = Skia.XYWHRect(0, 0, frame.width, frame.height);
-            const dst = Skia.XYWHRect(0, 0, SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
-            canvas.drawImageRect(snapImage, src, dst, paint);
-            const snapshot = surface.makeImageSnapshot();
-            if (snapshot) {
-              const pixels = snapshot.readPixels(0, 0, {
-                width: SEGMENT_MASK_SIZE,
-                height: SEGMENT_MASK_SIZE,
-                colorType: ColorType.RGBA_8888,
-                alphaType: AlphaType.Unpremul,
-              });
-              if (pixels instanceof Uint8Array) runOnJS(onSnapData)(maskRaw, pixels);
+        // Snap: segment the person and sample the frame colours at mask
+        // resolution, in one pass, then hand both to JS.
+        if (snapRequest.value) {
+          snapRequest.value = false;
+          const maskRaw = callSegmentPlugin(frame);
+          const snapImage = frame.__skImage;
+          if (snapImage && maskRaw != null) {
+            const surface = Skia.Surface.MakeOffscreen(SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
+            if (surface) {
+              const canvas = surface.getCanvas();
+              const paint = Skia.Paint();
+              const src = Skia.XYWHRect(0, 0, frame.width, frame.height);
+              const dst = Skia.XYWHRect(0, 0, SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
+              canvas.drawImageRect(snapImage, src, dst, paint);
+              const snapshot = surface.makeImageSnapshot();
+              if (snapshot) {
+                const pixels = snapshot.readPixels(0, 0, {
+                  width: SEGMENT_MASK_SIZE,
+                  height: SEGMENT_MASK_SIZE,
+                  colorType: ColorType.RGBA_8888,
+                  alphaType: AlphaType.Unpremul,
+                });
+                snapshot.dispose();
+                if (pixels instanceof Uint8Array) runOnJS(onSnapData)(maskRaw, pixels);
+              }
+              surface.dispose();
             }
           }
         }
-      }
-      // Photo: render this frame (with the same crop as the preview)
-      // to an offscreen surface, encode it as PNG and hand the bytes
-      // to JS. __skImage is VisionCamera-internal — if it ever goes
-      // away, capture silently does nothing and the preview is fine.
-      if (captureRequest.value) {
-        captureRequest.value = false;
-        const image = frame.__skImage;
-        if (image) {
-          const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
-          if (surface) {
-            const canvas = surface.getCanvas();
-            const photoPaint = Skia.Paint();
-            photoPaint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
-            const t = target.value;
-            if (t) {
-              const tw = Math.max(t.width * frame.width, 1);
-              const th = Math.max(t.height * frame.height, 1);
-              const scale = Math.max(frame.width / tw, frame.height / th);
-              canvas.save();
-              canvas.scale(scale, scale);
-              canvas.translate(-t.x * frame.width, -t.y * frame.height);
-              canvas.drawImage(image, 0, 0, photoPaint);
-              canvas.restore();
-            } else {
-              canvas.drawImage(image, 0, 0, photoPaint);
-            }
-            const snapshot = surface.makeImageSnapshot();
-            if (snapshot) {
-              const bytes = snapshot.encodeToBytes();
-              if (bytes) runOnJS(onPhoto)(bytes);
+        // Photo: render this frame (with the same crop as the preview)
+        // to an offscreen surface, encode it as PNG and hand the bytes
+        // to JS. __skImage is VisionCamera-internal — if it ever goes
+        // away, capture silently does nothing and the preview is fine.
+        if (captureRequest.value) {
+          captureRequest.value = false;
+          const image = frame.__skImage;
+          if (image) {
+            const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
+            if (surface) {
+              const canvas = surface.getCanvas();
+              const photoPaint = Skia.Paint();
+              photoPaint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
+              const t = target.value;
+              if (t) {
+                const tw = Math.max(t.width * frame.width, 1);
+                const th = Math.max(t.height * frame.height, 1);
+                const scale = Math.max(frame.width / tw, frame.height / th);
+                canvas.save();
+                canvas.scale(scale, scale);
+                canvas.translate(-t.x * frame.width, -t.y * frame.height);
+                canvas.drawImage(image, 0, 0, photoPaint);
+                canvas.restore();
+              } else {
+                canvas.drawImage(image, 0, 0, photoPaint);
+              }
+              const snapshot = surface.makeImageSnapshot();
+              if (snapshot) {
+                const bytes = snapshot.encodeToBytes();
+                snapshot.dispose();
+                if (bytes) runOnJS(onPhoto)(bytes);
+              }
+              surface.dispose();
             }
           }
         }
-      }
-      // Face detection every 3rd frame, every 6th in low power.
-      if (frameCount.value % (lowPower.value ? 6 : 3) === 0) {
-        const resized = resize(frame, {
-          scale: { width: MODEL_INPUT_SIZE, height: MODEL_INPUT_SIZE },
-          pixelFormat: 'rgb',
-          dataType: 'uint8',
-        });
-        runOnJS(onFrameBytes)(resized, frame.width, frame.height);
-      }
-      // Enhancement-lite: the preset's colour matrix as a paint on
-      // the frame (and on the photo snapshot below). The paint is
-      // built per frame — Skia paints are cheap, and the matrix only
-      // changes when the user taps the preset button.
-      const paint = Skia.Paint();
-      paint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
-      const t = target.value;
-      if (t) {
-        const tw = Math.max(t.width * frame.width, 1);
-        const th = Math.max(t.height * frame.height, 1);
-        const scale = Math.max(frame.width / tw, frame.height / th);
-        frame.save();
-        frame.scale(scale, scale);
-        frame.translate(-t.x * frame.width, -t.y * frame.height);
-        frame.render(paint);
-        frame.restore();
-      } else {
-        frame.render(paint);
+        // Face detection every 3rd frame, every 6th in low power.
+        if (frameCount.value % (lowPower.value ? 6 : 3) === 0) {
+          const resized = resize(frame, {
+            scale: { width: MODEL_INPUT_SIZE, height: MODEL_INPUT_SIZE },
+            pixelFormat: 'rgb',
+            dataType: 'uint8',
+          });
+          runOnJS(onFrameBytes)(resized, frame.width, frame.height);
+        }
+        // Enhancement-lite: the preset's colour matrix as a paint on
+        // the frame (and on the photo snapshot below). The paint is
+        // built per frame — Skia paints are cheap, and the matrix only
+        // changes when the user taps the preset button.
+        const paint = Skia.Paint();
+        paint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
+        const t = target.value;
+        if (t) {
+          const tw = Math.max(t.width * frame.width, 1);
+          const th = Math.max(t.height * frame.height, 1);
+          const scale = Math.max(frame.width / tw, frame.height / th);
+          frame.save();
+          frame.scale(scale, scale);
+          frame.translate(-t.x * frame.width, -t.y * frame.height);
+          frame.render(paint);
+          frame.restore();
+        } else {
+          frame.render(paint);
+        }
+      } catch {
+        // One bad frame must never kill the processor — skip it and let the next frame try.
       }
     },
     [model, onFrameBytes, onGestures, onPhoto, onPlate, onSnapData, resize],
@@ -398,9 +438,23 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       plateBase64 ? Skia.Image.MakeImageFromEncoded(Skia.Data.fromBase64(plateBase64)) : null,
     [plateBase64],
   );
+  // The memoised plate image holds a GPU texture — release the
+  // previous one when a new plate arrives (and on unmount).
+  const prevPlateRef = useRef<SkImage | null>(null);
+  useEffect(() => {
+    const prev = prevPlateRef.current;
+    prevPlateRef.current = plateImage;
+    return () => {
+      prev?.dispose();
+    };
+  }, [plateImage]);
   useEffect(() => {
     if (dissolve === null) {
-      setSnapPicture(null);
+      // Release the last dissolve picture instead of leaking it.
+      setSnapPicture((prev) => {
+        prev?.dispose();
+        return null;
+      });
       return;
     }
     const size = frameSizeRef.current;
@@ -415,13 +469,27 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       if (now - startedAt >= 1200) {
         clearInterval(timer);
         setDissolve(null);
-        setSnapPicture(null);
+        setSnapPicture((prev) => {
+          prev?.dispose();
+          return null;
+        });
         return;
       }
       for (const p of particles) updateSnapParticle(p, 16);
-      setSnapPicture(buildDissolvePicture(particles, plateImage, size, view, now));
+      // A new picture is built every 16 ms — dispose the previous
+      // one or ~75 pictures pile up on the GPU over the dissolve.
+      setSnapPicture((prev) => {
+        prev?.dispose();
+        return buildDissolvePicture(particles, plateImage, size, view, now);
+      });
     }, 16);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      setSnapPicture((prev) => {
+        prev?.dispose();
+        return null;
+      });
+    };
   }, [dissolve, plateImage, viewSize]);
 
   return (
@@ -452,7 +520,7 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         </View>
       )}
       {shield && previewOn && (
-        <View style={styles.shieldPill}>
+        <View style={[styles.shieldPill, { top: insets.top + 16 }]}>
           <Text style={styles.shieldText}>🛡️ {SHIELD_CARD.title}</Text>
         </View>
       )}
@@ -466,7 +534,7 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
           <Picture picture={snapPicture} />
         </Canvas>
       )}
-      <View style={styles.captureBar}>
+      <View style={[styles.captureBar, { bottom: insets.bottom + 16 }]}>
         <TouchableOpacity
           style={styles.captureButton}
           onPress={() => {
@@ -520,7 +588,7 @@ function buildDissolvePicture(
     canvas.drawImageRect(plateImage, src, dst, Skia.Paint());
   } else {
     const bg = Skia.Paint();
-    bg.setColor(Skia.Color('#0A0A0A'));
+    bg.setColor(Skia.Color(COLORS.background));
     canvas.drawRect(Skia.XYWHRect(0, 0, viewSize.width, viewSize.height), bg);
   }
   const paint = Skia.Paint();
@@ -537,7 +605,6 @@ function buildDissolvePicture(
 const styles = StyleSheet.create({
   captureBar: {
     position: 'absolute',
-    bottom: 32,
     left: 0,
     right: 0,
     flexDirection: 'row',
@@ -545,12 +612,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   captureButton: {
-    backgroundColor: '#FF5A1F',
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 999,
   },
-  captureButtonRecording: { backgroundColor: '#6b7280' },
+  captureButtonRecording: { backgroundColor: COLORS.surfaceContainerHigh },
   stateOverlay: {
     position: 'absolute',
     top: 0,
@@ -561,21 +628,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(10, 10, 10, 0.85)',
   },
-  stateTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
-  stateSubtitle: { color: '#A1A1AA', marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
+  stateTitle: { color: COLORS.onSurface, fontSize: 22, fontWeight: '700' },
+  stateSubtitle: { color: COLORS.onSurfaceMuted, marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
   shieldPill: {
     position: 'absolute',
-    top: 64,
     alignSelf: 'center',
-    backgroundColor: '#0A0A0A',
-    borderColor: '#FF5A1F',
+    backgroundColor: COLORS.background,
+    borderColor: COLORS.primary,
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 999,
   },
-  shieldText: { color: '#FFFFFF', fontWeight: '600' },
+  shieldText: { color: COLORS.onSurface, fontWeight: '600' },
   reaction: { position: 'absolute', right: 24, bottom: 120 },
   reactionText: { fontSize: 56 },
-  captureText: { color: '#FFFFFF', fontWeight: '600' },
+  captureText: { color: COLORS.onPrimary, fontWeight: '600' },
 });
