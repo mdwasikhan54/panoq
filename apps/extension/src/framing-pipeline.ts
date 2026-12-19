@@ -258,6 +258,43 @@ export class FramingPipeline {
     return this.autoFramer;
   }
 
+  private frameCanvas: HTMLCanvasElement | null = null;
+  /** createImageBitmap(video) failures, for the diagnostics. A count
+   *  that climbs while detects stays 0 means the frame source, not
+   *  the tracker, is broken. */
+  private bitmapErrors = 0;
+
+  /**
+   * One frame as a bitmap for detection. createImageBitmap(video) can
+   * reject even when the video has frames — the pipeline's video
+   * element is detached, and on some pages its play() stalls with no
+   * current frame to bitmap — so fall back to drawing the video onto
+   * a 2D canvas and bitmapping that. Returns null only when both
+   * paths fail; the failure is counted so the diagnostics show it
+   * instead of failing silently (Wasi's Meet tab, v1.0.1: the loop
+   * ran at 61 fps with detects stuck at 0 and no error anywhere).
+   */
+  private async frameBitmap(video: HTMLVideoElement): Promise<ImageBitmap | null> {
+    try {
+      return await createImageBitmap(video);
+    } catch {
+      // Fall through to the canvas path.
+    }
+    try {
+      if (!this.frameCanvas) this.frameCanvas = document.createElement('canvas');
+      const c = this.frameCanvas;
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(video, 0, 0);
+      return await createImageBitmap(c);
+    } catch {
+      this.bitmapErrors++;
+      return null;
+    }
+  }
+
   private loop = (): void => {
     if (!this.running) return;
     // requestAnimationFrame stops firing in a hidden tab — the call
@@ -289,9 +326,13 @@ export class FramingPipeline {
       this.lastDetect = now;
       this.detectInFlight = true;
       const detectStart = performance.now();
-      createImageBitmap(video)
-        .then((bitmap) =>
-          this.deps.tracker
+      this.frameBitmap(video)
+        .then((bitmap) => {
+          if (!bitmap) {
+            this.detectInFlight = false;
+            return;
+          }
+          return this.deps.tracker
             .detect(bitmap)
             .then((d) => {
               if (d === null) {
@@ -309,8 +350,8 @@ export class FramingPipeline {
               this.benchmark.recordDetect(performance.now() - detectStart);
               this.detectInFlight = false;
               bitmap.close();
-            }),
-        )
+            });
+        })
         .catch(() => {
           this.detectInFlight = false;
         });
@@ -345,9 +386,13 @@ export class FramingPipeline {
     ) {
       this.lastGesturePoll = now;
       this.gestureInFlight = true;
-      createImageBitmap(video)
-        .then((bitmap) =>
-          this.deps.tracker
+      this.frameBitmap(video)
+        .then((bitmap) => {
+          if (!bitmap) {
+            this.gestureInFlight = false;
+            return;
+          }
+          return this.deps.tracker
             .detectGestures!(bitmap)
             .then((gestures) => {
               const list = gestures ?? [];
@@ -398,8 +443,8 @@ export class FramingPipeline {
             .finally(() => {
               this.gestureInFlight = false;
               bitmap.close();
-            }),
-        )
+            });
+        })
         .catch(() => {
           this.gestureInFlight = false;
         });
@@ -427,6 +472,7 @@ export class FramingPipeline {
           trackerError: st?.lastError ?? null,
           detects: st?.detects ?? 0,
           detectTimeouts: st?.detectTimeouts ?? 0,
+          bitmapErrors: this.bitmapErrors,
           faces: this.lastDetections.length,
           fps: this.lastFps,
           degradation: this.degradation,
