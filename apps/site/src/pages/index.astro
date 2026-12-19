@@ -68,7 +68,32 @@ import Base from '../layouts/Base.astro';
     <div class="stat"><strong>100%</strong><span>on-device</span></div>
     <div class="stat"><strong>0</strong><span>uploads</span></div>
     <div class="stat"><strong>720p</strong><span>output</span></div>
-    <div class="stat"><strong>6</strong><span>fun gestures</span></div>
+    <div class="stat"><strong>8</strong><span>fun features</span></div>
+  </section>
+
+  <section id="how" class="steps reveal">
+    <h2>How it works</h2>
+    <p class="section__lede">Three steps, about two minutes. No account, no sign-up, no payment.</p>
+    <ol class="steps__grid">
+      <li class="reveal">
+        <span class="steps__num" aria-hidden="true">1</span>
+        <h3>Install the extension</h3>
+        <p>Download the ZIP from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a> and load it unpacked — Chrome, Brave, Edge or Firefox. The guides are on this site.</p>
+        <a href="/#install">Install guides →</a>
+      </li>
+      <li class="reveal">
+        <span class="steps__num" aria-hidden="true">2</span>
+        <h3>Open any video call</h3>
+        <p>Join a call the way you always do and allow the camera as usual. Panoq wraps the browser's camera, so it works on Meet, Zoom, Teams, Messenger, WhatsApp Web — any site where the webcam opens.</p>
+        <a href="/#faq">Which sites work? →</a>
+      </li>
+      <li class="reveal">
+        <span class="steps__num" aria-hidden="true">3</span>
+        <h3>It frames you</h3>
+        <p>Face tracking runs 10 times a second and the frame follows you — pan, crop, zoom, all smoothed so it never jumps. Tune zoom and smoothing from the popup, or leave it alone.</p>
+        <a href="/#features">See what it does →</a>
+      </li>
+    </ol>
   </section>
 
   <section class="how reveal">
@@ -134,7 +159,67 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="fun reveal">
+  <section class="deep reveal">
+    <h2>Under the hood</h2>
+    <p class="section__lede">What each part actually does — no magic, just your machine doing the work.</p>
+    <div class="deep__row reveal">
+      <div>
+        <h3>Auto-framing that follows, never jumps</h3>
+        <p>Face tracking (BlazeFace) reads your position 10 times a second. A One Euro filter eases every move, so the crop glides instead of snapping. Move to the whiteboard, lean back, stand up — the frame follows. More than one person in frame? It widens to fit everyone. Lose the face for a moment and the frame holds, then recentres when you come back.</p>
+        <ul>
+          <li>Smooth pan, crop and zoom — no jump cuts</li>
+          <li>Multi-face framing when the room has company</li>
+          <li>Lost-face grace, then a full-frame fallback</li>
+        </ul>
+      </div>
+      <div class="deep__visual" aria-hidden="true"><span>10×/s</span><p>face tracking</p></div>
+    </div>
+    <div class="deep__row reveal">
+      <div class="deep__visual" aria-hidden="true"><span>1080p → 720p</span><p>capture → output</p></div>
+      <div>
+        <h3>Video enhancement, free with the downscale</h3>
+        <p>Panoq captures at 1080p and outputs at 720p — that downscale alone is free noise reduction. On top of it: denoise, sharpen, auto exposure and white balance, with four presets.</p>
+        <ul>
+          <li><strong>Auto</strong> — the everyday default</li>
+          <li><strong>Low-light</strong> — lifts a dim laptop webcam</li>
+          <li><strong>Crisp</strong> — sharper detail when the light is good</li>
+          <li><strong>Off</strong> — the raw frame, untouched</li>
+        </ul>
+      </div>
+    </div>
+    <div class="deep__row reveal">
+      <div>
+        <h3>Backgrounds that stay out of the way</h3>
+        <p>Blur, dim, or replace the room behind you with near-black. The person mask is re-segmented twice a second, so it keeps up when you move — and it all runs on your device.</p>
+        <ul>
+          <li>Blur — soften the mess, keep the room</li>
+          <li>Dim — push the background into the dark</li>
+          <li>Replace — a clean near-black backdrop</li>
+        </ul>
+      </div>
+      <div class="deep__visual" aria-hidden="true"><span>2×/s</span><p>person mask</p></div>
+    </div>
+    <div class="deep__row reveal">
+      <div class="deep__visual" aria-hidden="true"><span>8</span><p>fun features</p></div>
+      <div>
+        <h3>Gestures and controls, all eight of them</h3>
+        <p>Every fun feature is a real control for the call — not a gimmick drawer. One line each:</p>
+        <ul>
+          <li><strong>Clap toggle</strong> — clap twice within 600 ms to turn the camera off, clap again to come back. The camera is truly released (LED off) while you are away.</li>
+          <li><strong>Snap vanish</strong> — snap your fingers and dissolve out of frame in particles over the captured background plate, then reappear.</li>
+          <li><strong>Wave to pan</strong> — wave to re-centre the frame on you.</li>
+          <li><strong>Thumbs-up</strong> — hold a thumbs-up for 400 ms and a 👍 appears for 2.5 seconds.</li>
+          <li><strong>Look-away mute</strong> — turn away for 2 seconds and the camera pauses with a “Be right back” card.</li>
+          <li><strong>Palm shield</strong> — hold your palm up for 300 ms and the video hides behind a shield card.</li>
+          <li><strong>Spotlight</strong> — point at something and the frame centres on your fingertip, then eases back when you lower your hand.</li>
+          <li><strong>Photo booth</strong> — capture a framed PNG of yourself from the call.</li>
+        </ul>
+        <p>Plus two safety nets: <strong>low-power mode</strong> (face-only, no hand gestures, output capped at 480p — for old laptops and long calls) and the <strong>panic key</strong> (default <code>P</code>) — one press, instantly raw camera.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="fun" class="fun reveal">
     <h2>Fun built in</h2>
     <ul class="fun__chips">
       <li>Clap toggle</li>
@@ -148,14 +233,23 @@ import Base from '../layouts/Base.astro';
     </ul>
   </section>
 
-  <section id="install" class="install reveal">
-    <h2>Install</h2>
-    <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
-    <div class="install__grid">
-      <article class="reveal"><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
-      <article class="reveal"><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
-      <article class="reveal"><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/install/android/">Android guide →</a></article>
-    </div>
+  <section id="compare" class="compare reveal">
+    <h2>Panoq vs doing it by hand</h2>
+    <p class="section__lede">The honest difference: what changes on your next call.</p>
+    <table>
+      <thead>
+        <tr><th>On your next call</th><th>By hand</th><th>With Panoq</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Staying in frame</td><td>You sit still — or keep re-aiming the camera</td><td>The frame follows you, smoothly</td></tr>
+        <tr><td>What the call sees</td><td>A fixed wide shot: ceiling, empty chair, the whole room</td><td>A crop centred on you, at 720p</td></tr>
+        <tr><td>Dim room, weak webcam</td><td>Accept the grain</td><td>Low-light preset + the 1080p-to-720p downscale</td></tr>
+        <tr><td>Messy background</td><td>Clean the room, or angle the camera at a wall</td><td>Blur, dim, or replace it in one click</td></tr>
+        <tr><td>Stepping away mid-call</td><td>Fumble for the camera toggle</td><td>Clap twice — or just look away for 2 seconds</td></tr>
+        <tr><td>Something goes wrong</td><td>Restart the call, or stay broken</td><td>Any failure returns the raw camera; panic key <code>P</code> turns it off instantly</td></tr>
+        <tr><td>Cost</td><td>Free, but costs you attention</td><td>Free — open source (MIT), no accounts, no payments</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <section id="use-cases" class="use-cases reveal">
@@ -165,6 +259,17 @@ import Base from '../layouts/Base.astro';
       <article class="reveal"><h3>Online classes</h3><p>Move around the whiteboard and the frame follows; point at something and spotlight centres on it.</p></article>
       <article class="reveal"><h3>Streaming &amp; recording</h3><p>A framed, enhanced feed with reactions and a snap vanish for breaks, from any webcam.</p></article>
       <article class="reveal"><h3>Family calls</h3><p>Look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.</p></article>
+      <article class="reveal"><h3>Remote standups</h3><p>Clap to step away, look away to pause, and never fiddle with camera settings mid-call.</p></article>
+    </div>
+  </section>
+
+  <section id="install" class="install reveal">
+    <h2>Install</h2>
+    <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
+    <div class="install__grid">
+      <article class="reveal"><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
+      <article class="reveal"><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
+      <article class="reveal"><h3>Android</h3><p>In progress — the APK follows the first real Android build.</p><a href="/install/android/">Android guide →</a></article>
     </div>
   </section>
 
@@ -176,11 +281,29 @@ import Base from '../layouts/Base.astro';
     <article><h3>Why isn't it in the Chrome Web Store?</h3><p>No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.</p></article>
     <article><h3>Does it work on mobile?</h3><p>Yes, an Android app (APK from GitHub Releases). No iOS.</p></article>
     <article><h3>What if it breaks a call?</h3><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></article>
+    <article><h3>Does it work in low light?</h3><p>The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.</p></article>
+    <article><h3>Which Firefox version do I need?</h3><p>Firefox 128 or newer — the camera wrap uses the MAIN world, which landed in Firefox 128. When the extension loads, grant it permission to run on video-call sites from the popup (“Allow on all sites”).</p></article>
+    <article><h3>Does it work in Safari?</h3><p>No — Safari is out of scope. Chrome, Brave, Edge and Firefox (128+) are supported.</p></article>
+    <article><h3>My laptop is managed — Developer mode is blocked. What now?</h3><p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the signed release build installs permanently.</p></article>
+    <article><h3>Is the Android app out yet?</h3><p>Not yet. The Android app is built alongside the extension, and the APK follows the first real Android build — the release notes say so plainly until it lands. No iOS.</p></article>
+    <article><h3>Does it cost anything?</h3><p>No. Panoq is free and open source under the MIT licence — no payments, no accounts, no stores, no money spent anywhere.</p></article>
+    <article><h3>How do I update it?</h3><p>Download the new ZIP from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a> and load it the same way — the pinned extension key keeps the same extension ID. The extension never updates itself and never phones home; it only checks Releases when you ask it to.</p></article>
+    <article><h3>Can I turn it off instantly?</h3><p>Yes. Press the panic key (default <code>P</code>) for an instant raw camera, or switch the extension off in the popup — off means the camera passes through raw, with no processing at all.</p></article>
+    <article><h3>Where do I get help or report a bug?</h3><p>Open an issue on <a href="https://github.com/mdwasikhan54/panoq/issues">GitHub</a> — bugs, questions and ideas all live there.</p></article>
   </section>
 
   <section class="privacy reveal">
     <h2>Private by design</h2>
     <p>Face tracking, enhancement and effects all run on your device. No backend, no telemetry, no video leaving your machine — ever. Read the full <a href="/privacy/">privacy policy</a>.</p>
+  </section>
+
+  <section class="cta reveal">
+    <h2>Look your best on your next call.</h2>
+    <p>Free, open source, on-device. Two minutes to install.</p>
+    <div class="hero__actions">
+      <a class="button button--primary" href="/install/chrome/">Download for Chrome</a>
+      <a class="button button--secondary" href="https://github.com/mdwasikhan54/panoq/releases">All downloads</a>
+    </div>
   </section>
 </Base>
 
@@ -193,6 +316,7 @@ import Base from '../layouts/Base.astro';
     height: 460px;
     background: radial-gradient(closest-side, rgba(255, 90, 31, 0.16), transparent);
     pointer-events: none;
+    animation: heroGlow 9s ease-in-out infinite;
   }
   .hero__eyebrow {
     color: var(--primary);
@@ -209,6 +333,7 @@ import Base from '../layouts/Base.astro';
   h1 span {
     color: var(--primary);
     text-shadow: 0 0 32px rgba(255, 90, 31, 0.45);
+    animation: titleGlow 4s ease-in-out infinite;
   }
   .hero__lede { max-width: 620px; margin: 0 0 32px; color: var(--muted); font-size: 18px; }
   .hero__actions { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -260,6 +385,7 @@ import Base from '../layouts/Base.astro';
   .demo__stage--out {
     border-color: var(--primary);
     box-shadow: 0 0 32px rgba(255, 90, 31, 0.18);
+    animation: glowPulse 4s ease-in-out infinite;
   }
   .demo__room { position: absolute; border-radius: 8px; }
   .demo__room--window {
@@ -274,6 +400,7 @@ import Base from '../layouts/Base.astro';
     background: #ffb37a;
     border-radius: 50%;
     box-shadow: 0 0 24px 8px rgba(255, 179, 122, 0.35);
+    animation: lampFlicker 5s ease-in-out infinite;
   }
   .demo__room--shelf {
     bottom: 28px; left: 30px;
@@ -345,6 +472,16 @@ import Base from '../layouts/Base.astro';
   }
 
   h2 { font: 700 28px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  h2::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 3px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), rgba(255, 90, 31, 0));
+  }
+  .cta h2::after { margin-left: auto; margin-right: auto; }
   .features__grid, .install__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -376,6 +513,12 @@ import Base from '../layouts/Base.astro';
     background: var(--surfaceContainer);
     border: 1px solid var(--outline);
     color: var(--primary);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+  .features__grid article:hover .feature__icon {
+    border-color: var(--primary);
+    box-shadow: 0 0 20px rgba(255, 90, 31, 0.35);
+    transform: scale(1.06);
   }
   .feature__icon svg { width: 26px; height: 26px; }
   .features__grid article:nth-child(2) { transition-delay: 0.06s; }
@@ -412,6 +555,118 @@ import Base from '../layouts/Base.astro';
   }
 
   .privacy p { max-width: 620px; color: var(--muted); }
+  .section__lede { max-width: 620px; color: var(--muted); margin: -8px 0 24px; }
+
+  /* ---- How-it-works steps ---- */
+  .steps__grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+  }
+  .steps__grid li {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 20px;
+    transition: opacity 0.7s ease, transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .steps__grid li:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+    box-shadow: 0 12px 32px rgba(255, 90, 31, 0.16);
+  }
+  .steps__grid li:nth-child(2) { transition-delay: 0.08s; }
+  .steps__grid li:nth-child(3) { transition-delay: 0.16s; }
+  .steps__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--onPrimary);
+    font: 700 18px/1 "DotGothic16", monospace;
+    box-shadow: 0 0 0 4px rgba(255, 90, 31, 0.15), 0 0 20px rgba(255, 90, 31, 0.25);
+  }
+  .steps__grid h3 { margin: 0 0 8px; font-size: 17px; }
+  .steps__grid p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .steps__grid a { font-size: 15px; }
+
+  /* ---- Deep dives ---- */
+  .deep__row {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 24px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .deep__row:nth-child(even) { grid-template-columns: 220px 1fr; }
+  .deep__row h3 { margin: 0 0 10px; font-size: 20px; }
+  .deep__row p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .deep__row ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; line-height: 1.9; }
+  .deep__row li strong { color: var(--text); }
+  .deep__visual {
+    text-align: center;
+    background: var(--surfaceContainer);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 28px 12px;
+  }
+  .deep__visual span {
+    display: block;
+    font: 700 28px/1.1 "DotGothic16", monospace;
+    color: var(--primary);
+  }
+  .deep__visual p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* ---- Comparison table ---- */
+  .compare table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .compare th, .compare td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--outline);
+    vertical-align: top;
+  }
+  .compare tbody tr:last-child th, .compare tbody tr:last-child td { border-bottom: 0; }
+  .compare thead th { color: var(--text); font-size: 14px; }
+  .compare thead th:last-child { color: var(--primary); }
+  .compare td { color: var(--muted); }
+  .compare td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+  .compare td:last-child { color: var(--text); }
+  .compare code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; }
+
+  /* ---- Final CTA ---- */
+  .cta {
+    text-align: center;
+    margin-top: 56px;
+    padding: 40px 24px;
+    background:
+      linear-gradient(var(--surface), var(--surface)) padding-box,
+      linear-gradient(120deg, rgba(255, 90, 31, 0.7), rgba(255, 90, 31, 0.08) 40%, rgba(255, 90, 31, 0.7)) border-box;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    box-shadow: 0 0 48px rgba(255, 90, 31, 0.12);
+  }
+  .cta h2 { margin: 0 0 12px; }
+  .cta p { margin: 0 0 24px; color: var(--muted); }
+  .cta .hero__actions { justify-content: center; }
   .how__diagram { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0 12px; }
   .how__caption { max-width: 620px; color: var(--muted); font-size: 14px; }
   .faq article { margin: 0 0 20px; }
@@ -426,5 +681,11 @@ import Base from '../layouts/Base.astro';
     .demo__arrow { animation: none; transform: rotate(90deg); align-self: center; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .demo__stage { height: 180px; }
+    .steps__grid { grid-template-columns: 1fr; }
+    .deep__row, .deep__row:nth-child(even) { grid-template-columns: 1fr; }
+    .deep__visual { order: -1; padding: 16px 12px; }
+    .compare { overflow-x: auto; }
+    .compare table { min-width: 560px; }
+    .compare td:first-child { white-space: normal; }
   }
 </style>
