@@ -208,6 +208,7 @@ export class WebGLCompositor {
   private gl: WebGL2RenderingContext;
   private program: WebGLProgram;
   private texture: WebGLTexture;
+  private buffer: WebGLBuffer | null = null;
   private texelLoc: WebGLUniformLocation | null;
   private gainLoc: WebGLUniformLocation | null;
   private gammaLoc: WebGLUniformLocation | null;
@@ -253,6 +254,7 @@ export class WebGLCompositor {
 
     const quad = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
     const buffer = gl.createBuffer();
+    this.buffer = buffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
     const posLoc = gl.getAttribLocation(program, 'aPosition');
@@ -273,6 +275,19 @@ export class WebGLCompositor {
     this.sharpenLoc = gl.getUniformLocation(program, 'uSharpen');
     this.wipeLoc = gl.getUniformLocation(program, 'uWipe');
     this.outputWidthLoc = gl.getUniformLocation(program, 'uOutputWidth');
+  }
+
+  /** Release the program, texture and buffer and lose the context.
+   *  Call this when the pipeline stops — otherwise every restart
+   *  leaks a live WebGL context, and browsers cap those per page
+   *  (past the cap, new compositors silently fall back to 2D). */
+  dispose(): void {
+    const gl = this.gl;
+    gl.deleteTexture(this.texture);
+    gl.deleteProgram(this.program);
+    if (this.buffer) gl.deleteBuffer(this.buffer);
+    this.buffer = null;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   /** Clear the output to black (camera-off placeholder until the card renderer lands). */
