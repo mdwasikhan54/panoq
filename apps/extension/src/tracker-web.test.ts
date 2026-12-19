@@ -97,6 +97,14 @@ describe('TrackerWeb', () => {
     tracker.dispose();
   });
 
+  it('records a timeout error when the host stays silent', async () => {
+    const tracker = new TrackerWeb({ createTransport: () => fakeTransport(), readyTimeoutMs: 10 });
+    await tracker.init();
+    expect(tracker.getStatus().ready).toBe(false);
+    expect(tracker.getStatus().lastError).toBe('inference host did not answer');
+    tracker.dispose();
+  });
+
   it('retries init with a fresh transport when the host never answers', async () => {
     let created = 0;
     const tracker = new TrackerWeb({
@@ -128,6 +136,8 @@ describe('TrackerWeb', () => {
     setTimeout(() => created.at(-1)?.deliver({ type: 'panoq-host-ready' }), 15);
     await init;
     expect(tracker.getStatus().ready).toBe(true);
+    // The silent first attempt's timeout error is cleared on ready.
+    expect(tracker.getStatus().lastError).toBeNull();
     tracker.dispose();
   });
 

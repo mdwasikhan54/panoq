@@ -91,6 +91,7 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
       this.transport.addListener((msg) => {
         if (msg.type === 'panoq-host-ready') {
           this.ready = true;
+          this.lastError = null;
           this.readyWaiters.splice(0).forEach((fn) => fn());
         } else if (msg.type === 'panoq-host-error') {
           this.lastError = msg.message ?? 'worker failed';
@@ -109,6 +110,10 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
         this.clearWatchdog();
         return;
       }
+      // The host stayed silent for the whole wait — say so, instead
+      // of leaving the diagnostics with "not ready, no error" for
+      // the page's lifetime. A real host error (above) is kept.
+      if (!this.lastError) this.lastError = 'inference host did not answer';
     }
     // Still not ready: keep a background watchdog so a tracker that
     // failed to load can recover later instead of staying dead for

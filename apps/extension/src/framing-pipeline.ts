@@ -105,6 +105,7 @@ export class FramingPipeline {
   private gestureInFlight = false;
   private lastDetect = 0;
   private detectInFlight = false;
+  private lastPlayRetry = 0;
   private lastAnalyze = 0;
   private enhancement: EnhancementParams = DEFAULT_ENHANCEMENT;
   private benchmark = new SelfBenchmark();
@@ -265,30 +266,66 @@ export class FramingPipeline {
   private bitmapErrors = 0;
 
   /**
+   * Await a promise, but give up after `ms` instead of waiting
+   * forever. createImageBitmap on a video with no current frame can
+   * hang instead of rejecting, which used to wedge detection with
+   * detects stuck at 0 and no error anywhere (Wasi's Meet tab,
+   * v1.0.2: loop at 61 fps, detects 0, bitmapErrors 0). A rejection
+   * counts as "no bitmap" too, so the caller always moves on. A late
+   * bitmap is closed so it does not leak.
+   */
+  private async withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), ms);
+    });
+    const settled = await Promise.race([
+      p.then(
+        (v) => {
+          clearTimeout(timer);
+          return v;
+        },
+        () => {
+          clearTimeout(timer);
+          return null;
+        },
+      ),
+      timeout,
+    ]);
+    if (settled === null) {
+      void p.then((v) => (v as unknown as ImageBitmap)?.close?.()).catch(() => undefined);
+    }
+    return settled;
+  }
+
+  /**
    * One frame as a bitmap for detection. createImageBitmap(video) can
-   * reject even when the video has frames — the pipeline's video
-   * element is detached, and on some pages its play() stalls with no
-   * current frame to bitmap — so fall back to drawing the video onto
-   * a 2D canvas and bitmapping that. Returns null only when both
-   * paths fail; the failure is counted so the diagnostics show it
-   * instead of failing silently (Wasi's Meet tab, v1.0.1: the loop
-   * ran at 61 fps with detects stuck at 0 and no error anywhere).
+   * reject — or hang — even when the video has frames — the pipeline's
+   * video element is detached, and on some pages its play() stalls
+   * with no current frame to bitmap — so fall back to drawing the
+   * video onto a 2D canvas and bitmapping that. Each path gets 500 ms
+   * before it is abandoned. Returns null only when both paths fail;
+   * the failure is counted so the diagnostics show it instead of
+   * failing silently (Wasi's Meet tab, v1.0.1: the loop ran at 61 fps
+   * with detects stuck at 0 and no error anywhere).
    */
   private async frameBitmap(video: HTMLVideoElement): Promise<ImageBitmap | null> {
-    try {
-      return await createImageBitmap(video);
-    } catch {
-      // Fall through to the canvas path.
-    }
+    const direct = await this.withTimeout(createImageBitmap(video), 500);
+    if (direct) return direct;
     try {
       if (!this.frameCanvas) this.frameCanvas = document.createElement('canvas');
       const c = this.frameCanvas;
       c.width = video.videoWidth;
       c.height = video.videoHeight;
       const ctx = c.getContext('2d');
-      if (!ctx) return null;
+      if (!ctx) {
+        this.bitmapErrors++;
+        return null;
+      }
       ctx.drawImage(video, 0, 0);
-      return await createImageBitmap(c);
+      const fromCanvas = await this.withTimeout(createImageBitmap(c), 500);
+      if (!fromCanvas) this.bitmapErrors++;
+      return fromCanvas;
     } catch {
       this.bitmapErrors++;
       return null;
@@ -318,11 +355,26 @@ export class FramingPipeline {
     const fh = video.videoHeight;
     const settings = this.deps.getSettings();
     const now = performance.now();
+    // The detached video's play() can stall with metadata but no
+    // frame (readyState 1) — then createImageBitmap hangs and
+    // detection never runs. Re-kick play() while the video has no
+    // current frame, at most once a second.
+    if (video.readyState < 2 && now - this.lastPlayRetry >= 1000) {
+      this.lastPlayRetry = now;
+      void video.play().catch(() => undefined);
+    }
     const power = powerProfile(settings.lowPower);
     // Low power floors the detect cadence at 200 ms; the degradation
     // ladder can still slow it further.
     const detectInterval = Math.max(detectIntervalFor(this.degradation), power.detectIntervalMs);
-    if (detectInterval > 0 && now - this.lastDetect >= detectInterval && !this.detectInFlight) {
+    // No current frame, nothing to detect — skip the attempt entirely
+    // instead of creating a bitmap promise that can hang.
+    if (
+      video.readyState >= 2 &&
+      detectInterval > 0 &&
+      now - this.lastDetect >= detectInterval &&
+      !this.detectInFlight
+    ) {
       this.lastDetect = now;
       this.detectInFlight = true;
       const detectStart = performance.now();
@@ -381,6 +433,7 @@ export class FramingPipeline {
     const gestureInterval = settings.features.snapVanish ? 100 : 200;
     if (
       gesturesLive &&
+      video.readyState >= 2 &&
       now - this.lastGesturePoll >= gestureInterval &&
       !this.gestureInFlight
     ) {
@@ -473,6 +526,9 @@ export class FramingPipeline {
           detects: st?.detects ?? 0,
           detectTimeouts: st?.detectTimeouts ?? 0,
           bitmapErrors: this.bitmapErrors,
+          videoReadyState: video.readyState,
+          videoPaused: video.paused,
+          videoTime: Math.round(video.currentTime * 100) / 100,
           faces: this.lastDetections.length,
           fps: this.lastFps,
           degradation: this.degradation,
