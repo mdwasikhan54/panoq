@@ -65,6 +65,9 @@ export interface PanoqSettings {
   backgroundEffect: BackgroundEffect;
   /** Low-power mode: the face-only profile (see power.ts). */
   lowPower: boolean;
+  /** Reduce motion: no particle burst, no reaction animation, no
+   *  wipe. The photosensitivity rule. */
+  reduceMotion: boolean;
   features: FeatureFlags;
   /** KeyboardEvent.code for the panic key (instant OFF). */
   panicKey: string;
@@ -77,6 +80,7 @@ export const DEFAULT_SETTINGS: PanoqSettings = {
   enhancement: 'auto',
   backgroundEffect: 'off',
   lowPower: false,
+  reduceMotion: false,
   features: {
     clapToggle: true,
     snapVanish: true,
@@ -115,6 +119,8 @@ export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSet
       : DEFAULT_SETTINGS.backgroundEffect,
     lowPower:
       typeof partial.lowPower === 'boolean' ? partial.lowPower : DEFAULT_SETTINGS.lowPower,
+    reduceMotion:
+      typeof partial.reduceMotion === 'boolean' ? partial.reduceMotion : DEFAULT_SETTINGS.reduceMotion,
     features,
     panicKey: typeof partial.panicKey === 'string' && partial.panicKey.length > 0 ? partial.panicKey : DEFAULT_SETTINGS.panicKey,
     sites:
