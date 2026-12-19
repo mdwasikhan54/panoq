@@ -66,6 +66,12 @@ importers:
       expo-dev-client:
         specifier: ~5.0.0
         version: 5.0.20(expo@52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))
+      expo-file-system:
+        specifier: ~18.0.0
+        version: 18.0.12(expo@52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))
+      expo-media-library:
+        specifier: ~17.0.0
+        version: 17.0.6(expo@52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -3649,6 +3655,12 @@ packages:
     resolution: {integrity: sha512-VuIyaMfRfLZeETNsRohqhy1l7iZ7I+HKMPfZXVL2Yn17TT0WkOhZoq1DzYwPbOHPgp1Uk6phNa86EyaHrD2DLw==}
     peerDependencies:
       expo: '*'
+
+  expo-media-library@17.0.6:
+    resolution: {integrity: sha512-LUnfrddmee1xLOkyG2NN1l9xQbtvMX3fbM1brEGHg0SKSndvjod3FQdhTzZEYAariqW2RSxQR8v1IsheIoLQXg==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
 
   expo-modules-autolinking@2.0.8:
     resolution: {integrity: sha512-DezgnEYFQYic8hKGhkbztBA3QUmSftjaNDIKNAtS2iGJmzCcNIkatjN2slFDSWjSTNo8gOvPQyMKfyHWFvLpOQ==}
@@ -11077,6 +11089,11 @@ snapshots:
       expo-json-utils: 0.14.0
     transitivePeerDependencies:
       - supports-color
+
+  expo-media-library@17.0.6(expo@52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1)):
+    dependencies:
+      expo: 52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
+      react-native: 0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1)
 
   expo-modules-autolinking@2.0.8:
     dependencies:
