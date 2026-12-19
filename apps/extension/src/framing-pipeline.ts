@@ -250,10 +250,12 @@ export class FramingPipeline {
     const video = this.video;
     const canvas = this.canvas;
     if (!video || !canvas) return;
-    if (this.sourceReleased || this.lookAwayActive || this.shielded) {
-      this.drawCard(
-        this.sourceReleased ? CAMERA_OFF_CARD : this.shielded ? SHIELD_CARD : BRB_CARD,
-      );
+    // Camera released: nothing to sense, show the camera-off card.
+    // Look-away / shield are NOT checked here — their card decision
+    // lives after the sensing below, so a BRB or shield card can clear
+    // the moment the face returns or the palm lowers.
+    if (this.sourceReleased) {
+      this.drawCard(CAMERA_OFF_CARD);
       this.capturePending();
       return;
     }
@@ -381,13 +383,19 @@ export class FramingPipeline {
     if (settings.features.lookAwayMute) {
       this.lookAwayActive =
         this.lookAway.update(this.lastDetections.length > 0, now) === 'away';
-      if (this.lookAwayActive) {
-        this.drawCard(BRB_CARD);
-        this.capturePending();
-        return;
-      }
     } else {
       this.lookAwayActive = false;
+    }
+    // Card decision AFTER the sensing above: while the face is away or
+    // the palm is up, show the card — but detection and gesture polling
+    // already ran this frame, so the card clears on its own the moment
+    // the face returns or the palm lowers. (This check used to sit at
+    // the top of the loop and return before any sensing, so a BRB or
+    // shield card, once shown, could never clear without a reload.)
+    if (this.lookAwayActive || this.shielded) {
+      this.drawCard(this.shielded ? SHIELD_CARD : BRB_CARD);
+      this.capturePending();
+      return;
     }
     // Background plate: while the room is empty, snapshot the frame
     // so a snap has a real backdrop to dissolve onto.
