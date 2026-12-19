@@ -12,6 +12,7 @@ const FEATURE_LABELS = [
   ['wavePan', 'Wave to pan — wave to re-centre the frame on you'],
   ['thumbsUp', 'Thumbs-up reaction'],
   ['lookAwayMute', 'Look-away mute — turn away and the camera pauses'],
+  ['palmShield', 'Palm shield — hold your palm up to hide the video'],
   ['spotlight', 'Spotlight — point the frame where you want it'],
 ] as const;
 
