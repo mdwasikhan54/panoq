@@ -59,24 +59,92 @@ describe('TrackerWeb', () => {
   });
 
   it('returns [] when detection errors or times out', async () => {
-    const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10, readyTimeoutMs: 10 });
+    const created: Array<ReturnType<typeof fakeTransport>> = [];
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        const t = fakeTransport();
+        created.push(t);
+        return t;
+      },
+      timeoutMs: 10,
+      readyTimeoutMs: 10,
+    });
     await tracker.init();
+    // init retried, so the live client sits on the last transport.
+    const transport = created.at(-1)!;
     const detecting = tracker.detect(bitmap());
     const req = transport.posted[0]!;
     transport.deliver({ type: 'panoq-detect-error', id: req.id, message: 'worker failed' });
     expect(await detecting).toEqual([]);
     // Timeout path: a second detect with no reply at all.
     expect(await tracker.detect(bitmap())).toEqual([]);
+    expect(tracker.getStatus().detects).toBe(2);
+    // Both the error and the timeout resolve null, so both count.
+    expect(tracker.getStatus().detectTimeouts).toBe(2);
+    tracker.dispose();
+  });
+
+  it('records a host error in status', async () => {
+    const transport = fakeTransport();
+    const tracker = new TrackerWeb({ createTransport: () => transport, readyTimeoutMs: 10 });
+    const init = tracker.init();
+    transport.deliver({ type: 'panoq-host-error', message: 'wasm failed to load' });
+    await init;
+    expect(tracker.getStatus().ready).toBe(false);
+    expect(tracker.getStatus().lastError).toBe('wasm failed to load');
+    tracker.dispose();
+  });
+
+  it('retries init with a fresh transport when the host never answers', async () => {
+    let created = 0;
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        created++;
+        return fakeTransport();
+      },
+      readyTimeoutMs: 10,
+    });
+    await tracker.init();
+    expect(created).toBe(3);
+    expect(tracker.getStatus().ready).toBe(false);
+    tracker.dispose();
+  });
+
+  it('init on the second attempt still becomes ready', async () => {
+    const created: Array<ReturnType<typeof fakeTransport>> = [];
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        const t = fakeTransport();
+        created.push(t);
+        return t;
+      },
+      readyTimeoutMs: 10,
+    });
+    const init = tracker.init();
+    // First transport stays silent; the retry's transport answers
+    // mid-wait (attempt 1 runs ~10–20 ms in).
+    setTimeout(() => created.at(-1)?.deliver({ type: 'panoq-host-ready' }), 15);
+    await init;
+    expect(tracker.getStatus().ready).toBe(true);
     tracker.dispose();
   });
 
   it('dispose calls the transport dispose', async () => {
-    const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, readyTimeoutMs: 10 });
+    const created: Array<ReturnType<typeof fakeTransport>> = [];
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        const t = fakeTransport();
+        created.push(t);
+        return t;
+      },
+      readyTimeoutMs: 10,
+    });
     await tracker.init();
     tracker.dispose();
-    expect(transport.dispose).toHaveBeenCalledTimes(1);
+    // Three transports were created (two retries); each is disposed
+    // exactly once — the superseded ones on retry, the live one here.
+    expect(created).toHaveLength(3);
+    created.forEach((t) => expect(t.dispose).toHaveBeenCalledTimes(1));
     expect(await tracker.detect(bitmap())).toEqual([]);
   });
 });
@@ -84,7 +152,7 @@ describe('TrackerWeb', () => {
 describe('TrackerWeb.segment', () => {
   it('returns the person mask once the host is ready', async () => {
     const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100 });
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100, readyTimeoutMs: 10 });
     await tracker.init();
     transport.deliver({ type: 'panoq-host-ready' });
     const mask = new Float32Array([0, 1, 0.5]);
@@ -95,7 +163,7 @@ describe('TrackerWeb.segment', () => {
 
   it('returns null when the host never answers a segment', async () => {
     const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10 });
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10, readyTimeoutMs: 10 });
     await tracker.init();
     transport.deliver({ type: 'panoq-host-ready' });
     await expect(tracker.segment(bitmap())).resolves.toBeNull();
@@ -105,7 +173,7 @@ describe('TrackerWeb.segment', () => {
 describe('TrackerWeb.detectGestures', () => {
   it('returns recognised gestures once the host is ready', async () => {
     const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100 });
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100, readyTimeoutMs: 10 });
     await tracker.init();
     transport.deliver({ type: 'panoq-host-ready' });
     const gestures = [{ category: 'Thumb_Up', score: 0.9, handedness: 'Right' as const, landmarks: [] }];
@@ -116,7 +184,7 @@ describe('TrackerWeb.detectGestures', () => {
 
   it('returns [] when the host never answers', async () => {
     const transport = fakeTransport();
-    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10 });
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10, readyTimeoutMs: 10 });
     await tracker.init();
     transport.deliver({ type: 'panoq-host-ready' });
     await expect(tracker.detectGestures(bitmap())).resolves.toEqual([]);
