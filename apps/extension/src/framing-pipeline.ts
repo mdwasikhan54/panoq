@@ -17,6 +17,7 @@ import {
   GestureMachine,
   LookAwayDetector,
   PresenceHold,
+  BackgroundPlate,
   SnapDetector,
   tipDistance,
   WaveDetector,
@@ -76,6 +77,8 @@ export class FramingPipeline {
   private snapRenderer: SnapRenderer | null = null;
   private snapActive = false;
   private snapStarting = false;
+  private plate = new BackgroundPlate();
+  private plateCanvas: HTMLCanvasElement | null = null;
   private photoPending: ((url: string | null) => void) | null = null;
   private photoTimer: ReturnType<typeof setTimeout> | null = null;
   private reaction = new ReactionOverlay();
@@ -372,6 +375,11 @@ export class FramingPipeline {
     } else {
       this.lookAwayActive = false;
     }
+    // Background plate: while the room is empty, snapshot the frame
+    // so a snap has a real backdrop to dissolve onto.
+    if (this.plate.update(this.lastDetections.length === 0, now)) {
+      this.capturePlate();
+    }
     const framer = this.ensureFramer(fw, fh, settings);
     // Spotlight: while the finger is up, the framer centres on the
     // fingertip instead of the face, then eases back when it lowers.
@@ -407,6 +415,23 @@ export class FramingPipeline {
       } else {
         this.draw2D(video, full, size);
       }
+      this.capturePending();
+      return;
+    }
+    if (this.snapActive && this.plateCanvas) {
+      // Dissolving: the person is gone, so draw the captured room
+      // full-frame, then the particles on top — never the live video.
+      const full = { x: 0, y: 0, width: fw, height: fh };
+      if (this.compositor) {
+        if (canvas.width !== size.width || canvas.height !== size.height) {
+          this.compositor.setOutputSize(size.width, size.height);
+        }
+        this.compositor.draw(this.plateCanvas, full, fw, fh, DEFAULT_ENHANCEMENT);
+      } else {
+        this.draw2D(this.plateCanvas, full, size);
+      }
+      this.drawReaction(now);
+      this.drawSnap(now);
       this.capturePending();
       return;
     }
@@ -473,6 +498,19 @@ export class FramingPipeline {
     }
   }
 
+  /** Snapshot the current video frame as the background plate. */
+  private capturePlate(): void {
+    const video = this.video;
+    const canvas = this.canvas;
+    if (!video || !canvas || video.videoWidth === 0) return;
+    if (!this.plateCanvas) this.plateCanvas = document.createElement('canvas');
+    this.plateCanvas.width = canvas.width;
+    this.plateCanvas.height = canvas.height;
+    const ctx = this.plateCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, this.plateCanvas.width, this.plateCanvas.height);
+  }
+
   /** Paint the snap particles over the frame, if a dissolve is running. */
   private drawSnap(now: number): void {
     if (!this.snapActive || !this.snapRenderer) return;
@@ -511,7 +549,7 @@ export class FramingPipeline {
   }
 
   private draw2D(
-    video: HTMLVideoElement,
+    video: HTMLVideoElement | HTMLCanvasElement,
     target: Rect,
     size: { width: number; height: number },
   ): void {
