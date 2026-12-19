@@ -39,7 +39,9 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: 'panoq@mdwasikhan54.github.io',
-              strict_min_version: '121.0',
+              // MAIN-world content scripts landed in Firefox 128;
+              // older Firefox cannot run the camera wrapper at all.
+              strict_min_version: '128.0',
               data_collection_permissions: { required: [] },
             },
           },
