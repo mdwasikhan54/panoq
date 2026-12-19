@@ -1,0 +1,226 @@
+// FramingPipeline: the live auto-framing loop for one camera track.
+// Video -> (detect at most every 100 ms) -> AutoFramer -> WebGL2
+// compositor -> canvas.captureStream output. The tracker starts in the
+// background; until it reports faces the AutoFramer holds the full
+// frame, so a slow model never breaks the picture. Renderer is chosen
+// once at start: WebGL2 if it constructs, plain 2D canvas otherwise.
+// A failed GL draw just skips that frame and retries the next one.
+// stop() cancels the loop, stops the output track and disposes the
+// tracker — the wrapper calls it when the page stops the track.
+import {
+  AutoFramer,
+  DEFAULT_AUTO_FRAMER,
+  type Detection,
+  type PanoqSettings,
+  type Rect,
+  type Tracker,
+} from '@panoq/core';
+import { computeOutputSize, DEFAULT_COMPOSITOR, DEFAULT_ENHANCEMENT, WebGLCompositor, type EnhancementParams } from './webgl-compositor';
+import { analyzeFrame, enhancementForFrame, smoothEnhancement } from './frame-analyzer';
+import {
+  degradationFor,
+  detectIntervalFor,
+  SelfBenchmark,
+  type DegradationLevel,
+} from './benchmark';
+
+export const DETECT_INTERVAL_MS = 100;
+export const ANALYZE_INTERVAL_MS = 500;
+export const BENCHMARK_WINDOW_MS = 2000;
+
+export interface FramingPipelineDeps {
+  tracker: Tracker<ImageBitmap>;
+  getSettings: () => PanoqSettings;
+  /** Override for environments without WebGL2 (tests, fallback). */
+  createCompositor?: (canvas: HTMLCanvasElement) => WebGLCompositor | null;
+  /** A/B wipe position across the output (0..1); -1 disables it. */
+  getWipe?: () => number;
+}
+
+export class FramingPipeline {
+  private video: HTMLVideoElement | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx2d: CanvasRenderingContext2D | null = null;
+  private compositor: WebGLCompositor | null = null;
+  private outputTrack: MediaStreamTrack | null = null;
+  private autoFramer: AutoFramer | null = null;
+  private lastFramingKey = '';
+  private lastDetections: Detection[] = [];
+  private lastDetect = 0;
+  private detectInFlight = false;
+  private lastAnalyze = 0;
+  private enhancement: EnhancementParams = DEFAULT_ENHANCEMENT;
+  private benchmark = new SelfBenchmark();
+  private degradation: DegradationLevel = 0;
+  private lastFps = 0;
+  private lastBenchmarkAt = 0;
+  private raf = 0;
+  private running = false;
+
+  constructor(private deps: FramingPipelineDeps) {}
+
+  /** Start framing a source track. Returns the framed output track, or null to pass through. */
+  start(source: MediaStreamTrack): MediaStreamTrack | null {
+    try {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.srcObject = new MediaStream([source]);
+      void video.play().catch(() => undefined);
+      const canvas = document.createElement('canvas');
+      let compositor: WebGLCompositor | null = null;
+      try {
+        compositor = this.deps.createCompositor
+          ? this.deps.createCompositor(canvas)
+          : new WebGLCompositor(canvas, DEFAULT_COMPOSITOR);
+      } catch {
+        compositor = null; // 2D fallback below
+      }
+      this.video = video;
+      this.canvas = canvas;
+      this.compositor = compositor;
+      if (!compositor) this.ctx2d = canvas.getContext('2d');
+      const out = canvas.captureStream(30).getVideoTracks()[0] ?? null;
+      if (!out) return null;
+      this.outputTrack = out;
+      this.running = true;
+      void this.deps.tracker.init().catch(() => undefined);
+      this.loop();
+      return out;
+    } catch {
+      return null;
+    }
+  }
+
+  stop(): void {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.outputTrack?.stop();
+    this.outputTrack = null;
+    if (this.video) {
+      this.video.pause();
+      this.video.srcObject = null;
+      this.video = null;
+    }
+    this.deps.tracker.dispose();
+  }
+
+  private ensureFramer(fw: number, fh: number, settings: PanoqSettings): AutoFramer {
+    const key = `${fw}x${fh}:${settings.framing.padding}:${settings.framing.zoom}:${settings.framing.smoothing}`;
+    if (!this.autoFramer || this.lastFramingKey !== key) {
+      const size = computeOutputSize(fw, fh);
+      this.autoFramer = new AutoFramer({
+        ...DEFAULT_AUTO_FRAMER,
+        frame: { width: fw, height: fh },
+        padding: settings.framing.padding,
+        zoom: settings.framing.zoom,
+        outputAspect: size.width / size.height,
+        smoothing: settings.framing.smoothing,
+      });
+      this.lastFramingKey = key;
+    }
+    return this.autoFramer;
+  }
+
+  private loop = (): void => {
+    if (!this.running) return;
+    this.raf = requestAnimationFrame(this.loop);
+    const video = this.video;
+    const canvas = this.canvas;
+    if (!video || !canvas || video.videoWidth === 0) return;
+    const fw = video.videoWidth;
+    const fh = video.videoHeight;
+    const settings = this.deps.getSettings();
+    const now = performance.now();
+    const detectInterval = detectIntervalFor(this.degradation);
+    if (detectInterval > 0 && now - this.lastDetect >= detectInterval && !this.detectInFlight) {
+      this.lastDetect = now;
+      this.detectInFlight = true;
+      const detectStart = performance.now();
+      createImageBitmap(video)
+        .then((bitmap) =>
+          this.deps.tracker
+            .detect(bitmap)
+            .then((d) => {
+              this.lastDetections = d;
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              this.benchmark.recordDetect(performance.now() - detectStart);
+              this.detectInFlight = false;
+              bitmap.close();
+            }),
+        )
+        .catch(() => {
+          this.detectInFlight = false;
+        });
+    }
+    // Self-benchmark: every 2 s, re-read the ladder rung from the
+    // measured detect time, draw time and fps.
+    const fps = this.benchmark.tick(now);
+    if (fps > 0) this.lastFps = fps;
+    if (now - this.lastBenchmarkAt >= BENCHMARK_WINDOW_MS) {
+      this.lastBenchmarkAt = now;
+      const snap = this.benchmark.snapshot(this.lastFps);
+      this.degradation = degradationFor(snap);
+      this.benchmark.reset();
+    }
+    const framer = this.ensureFramer(fw, fh, settings);
+    const target = framer.update(this.lastDetections, now / 1000);
+    const size =
+      this.degradation >= 3 ? computeOutputSize(fw, fh, 854, 480) : computeOutputSize(fw, fh);
+    // Re-measure the frame twice a second and ease the enhancement
+    // values toward the new ones, so the picture never flickers.
+    if (now - this.lastAnalyze >= ANALYZE_INTERVAL_MS) {
+      this.lastAnalyze = now;
+      const analysis = analyzeFrame(video);
+      const next = enhancementForFrame(settings.enhancement, analysis);
+      this.enhancement = smoothEnhancement(
+        this.enhancement,
+        this.degradation >= 2 ? { ...next, denoise: 0, sharpen: 0 } : next,
+      );
+    }
+    if (this.degradation >= 4) {
+      // Last rung: raw camera, no framing — the call stays intact.
+      // Drawn through the active renderer with neutral enhancement,
+      // which is visually the raw frame (a 2D canvas cannot be drawn
+      // onto a WebGL canvas, so there is no separate 2D path here).
+      const full = { x: 0, y: 0, width: fw, height: fh };
+      if (this.compositor) {
+        if (canvas.width !== size.width || canvas.height !== size.height) {
+          this.compositor.setOutputSize(size.width, size.height);
+        }
+        this.compositor.draw(video, full, fw, fh, DEFAULT_ENHANCEMENT);
+      } else {
+        this.draw2D(video, full, size);
+      }
+      return;
+    }
+    if (this.compositor) {
+      if (canvas.width !== size.width || canvas.height !== size.height) {
+        this.compositor.setOutputSize(size.width, size.height);
+      }
+      // A false return skips this frame; the next frame retries.
+      const drawStart = performance.now();
+      this.compositor.draw(video, target, fw, fh, this.enhancement, this.deps.getWipe?.() ?? -1);
+      this.benchmark.recordDraw(performance.now() - drawStart);
+    } else {
+      this.draw2D(video, target, size);
+    }
+  };
+
+  private draw2D(
+    video: HTMLVideoElement,
+    target: Rect,
+    size: { width: number; height: number },
+  ): void {
+    const canvas = this.canvas;
+    const ctx = this.ctx2d;
+    if (!canvas || !ctx) return;
+    if (canvas.width !== size.width || canvas.height !== size.height) {
+      canvas.width = size.width;
+      canvas.height = size.height;
+    }
+    ctx.drawImage(video, target.x, target.y, target.width, target.height, 0, 0, size.width, size.height);
+  }
+}
