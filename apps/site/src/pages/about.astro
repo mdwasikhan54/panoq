@@ -1,19 +1,44 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="About — Panoq" description="What Panoq is, who makes it, and where it is going. Open-source AI auto-framing for video calls.">
+<Base title="About — Panoq" description="What Panoq is, who makes it, why it is open source, and where it is going. Open-source AI auto-framing for video calls.">
   <div class="legal">
     <h1>About Panoq</h1>
-    <p><strong>Panoq is an open-source AI camera that frames you.</strong> It watches your webcam, tracks your face, and smoothly pans, crops and zooms so you stay perfectly framed on every video call — in Google Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, and any site where the webcam opens. No hardware, no studio, no account. Just your webcam, doing what a camera operator would.</p>
+    <p class="legal__meta">An open-source AI camera that frames you — on every video call.</p>
+
+    <h2>What Panoq is</h2>
+    <p><strong>Panoq watches your webcam, tracks your face, and smoothly pans, crops and zooms so you stay perfectly framed on every video call</strong> — in Google Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, and any site where the webcam opens. No hardware, no studio, no account. Just your webcam, doing what a camera operator would.</p>
     <p>It is two things built together from the start: a browser extension for Chrome, Brave, Edge and Firefox, and an Android app. Both carry the same features — auto-framing, video enhancement, background effects, and the eight fun features: clap toggle, snap vanish, wave to pan, thumbs-up, look-away mute, palm shield, spotlight and photo booth. Everything runs 100% on your device. Your video never leaves your machine.</p>
-    <p>Panoq is made by <a href="https://mdwasikhan-portfolio.netlify.app/">Md Wasi Khan</a>, a junior software engineer from Brahmanbaria, Bangladesh. It is free and open source under the MIT licence — the code, the docs and the releases all live on <a href="https://github.com/mdwasikhan54/panoq">GitHub</a>. Version 1.0.0 shipped on 19 December 2026 with the whole feature set in one release. What is next: the Android APK from the first real build, an external review of the code, and a v1.0.1 carrying the fixes found since the release — see the <a href="/changelog/">changelog</a>.</p>
-    <h2>Links</h2>
+
+    <h2>The maker</h2>
+    <div class="about__maker">
+      <span class="about__avatar" aria-hidden="true">WK</span>
+      <div>
+        <h3>Md Wasi Khan</h3>
+        <p>Junior Software Engineer from Brahmanbaria, Bangladesh. Panoq is his first open-source project — built in the open, one commit at a time, with the whole build history public on GitHub.</p>
+      </div>
+    </div>
+    <p>He builds Panoq the way he wanted his own calls to look: framed, well-lit, and private — without buying a studio, a better webcam, or a subscription. His <a href="https://mdwasikhan-portfolio.netlify.app/">portfolio</a> and the project repo are both public.</p>
+
+    <h2>Why open source</h2>
+    <p>Panoq is free under the MIT licence — the code, the docs and the releases all live on <a href="https://github.com/mdwasikhan54/panoq">GitHub</a>, and anyone can read, use, or improve them. That matters for a camera tool more than most software: you are trusting it with your face, your room, and your calls. Open code is the only honest answer to that trust — nothing to hide, nothing phoning home, nothing to take on faith. There are no accounts, no payments, no stores, and no money spent anywhere in the project.</p>
+
+    <h2>What's next</h2>
     <ul>
-      <li><a href="https://github.com/mdwasikhan54/panoq">GitHub repo</a> — source, issues, releases</li>
-      <li><a href="/changelog/">Changelog</a> — what shipped, and what is next</li>
-      <li><a href="/privacy/">Privacy policy</a> — what Panoq collects (nothing)</li>
+      <li><strong>Android APK</strong> — the app is built alongside the extension; the APK follows the first real Android build. Until it lands, the release notes say so plainly.</li>
+      <li><strong>v1.0.1</strong> — the fixes found since v1.0.0 shipped: the “Be right back” card that could never clear, the popup version string, the duplicate-React blank popup, and the upside-down WebGL overlay. See the <a href="/changelog/">changelog</a>.</li>
+      <li><strong>External review</strong> — the code goes to independent reviewers (ChatGPT, Gemini, Claude) for a reading-only review, including the UI, before v1.0 is called final.</li>
+    </ul>
+
+    <h2>Links</h2>
+    <ul class="about__links">
+      <li><a href="https://github.com/mdwasikhan54/panoq">GitHub repo</a></li>
+      <li><a href="https://github.com/mdwasikhan54/panoq/releases">Releases</a></li>
+      <li><a href="https://github.com/mdwasikhan54/panoq/issues">Report an issue</a></li>
+      <li><a href="/changelog/">Changelog</a></li>
+      <li><a href="/privacy/">Privacy policy</a></li>
       <li><a href="/terms/">Terms of service</a></li>
-      <li><a href="/docs/">Docs</a> — install guides and features</li>
+      <li><a href="/docs/">Docs</a></li>
     </ul>
     <p><a href="/">← Back to Panoq</a></p>
   </div>
