@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Install on Firefox — Panoq">
+  <h1>Install on Firefox</h1>
+  <ol>
+    <li>Download <code>panoq-&lt;version&gt;-firefox.zip</code> from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a>.</li>
+    <li>Unzip it anywhere.</li>
+    <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
+    <li>Click <strong>Load Temporary Add-on</strong> and pick any file inside the unzipped folder (e.g. <code>manifest.json</code>).</li>
+  </ol>
+  <p>Temporary add-ons vanish when Firefox restarts. Releases are signed for free (unlisted signing, no public listing), so the release build installs permanently — no Developer Edition needed.</p>
+  <p>Firefox 128 or newer is required — the camera wrap uses the MAIN world, which landed in Firefox 128. When the extension loads, grant it permission to run on video-call sites from the popup ("Allow on all sites").</p>
+  <p><a href="/">← Back to Panoq</a></p>
+</Base>
+
+<style>
+  h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  ol { line-height: 2.1; }
+  code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; }
+</style>
