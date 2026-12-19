@@ -200,6 +200,17 @@ function Options() {
           Reset to defaults
         </Button>
       </section>
+
+      <footer className="panoq-options__footer">
+        <a href="https://panoq.pages.dev" target="_blank" rel="noreferrer">
+          Website
+        </a>
+        {' · '}
+        <a href="https://github.com/mdwasikhan54/panoq" target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <span className="panoq-options__credit">Made by Md Wasi Khan — open-source (MIT)</span>
+      </footer>
     </div>
   );
 }
