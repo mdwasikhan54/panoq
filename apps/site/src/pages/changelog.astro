@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, what is still missing, and what is coming in v1.0.1.">
+  <div class="legal">
+    <h1>Changelog</h1>
+    <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
+
+    <h2>Unreleased — on main, shipping in v1.0.1</h2>
+    <ul>
+      <li>Fixed: the “Be right back” and palm-shield cards could never clear on their own — once shown, the pipeline stopped sensing, so the video never came back. The card decision now runs after face and gesture sensing.</li>
+      <li>Fixed: the popup showed v0.1.0 — the core version string now says 1.0.0.</li>
+      <li>Fixed: the popup rendered nothing (a black bar) — the bundle contained two copies of React; the build now dedupes React.</li>
+      <li>Fixed: the WebGL overlay rendered upside down — video and cards flipped vertically on Meet.</li>
+      <li>Fixed: the privacy page failed to build — a wrong import path.</li>
+      <li>New: this landing page — a full redesign with an animated framing demo, richer content, and About, Terms and Changelog pages.</li>
+    </ul>
+
+    <h2><span class="version">v1.0.0</span> — 19 December 2026</h2>
+    <p>The first release. Everything in one version: the browser extension, the Android app, the landing page and the docs.</p>
+    <h3>Auto-framing</h3>
+    <ul>
+      <li>Face tracking (BlazeFace) with a One Euro smoothed crop rect, multi-face union framing, lost-face grace and a full-frame fallback.</li>
+      <li>Works on every site where the webcam opens — Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV — via a browser-level camera wrap. Extension off = raw passthrough; panic key = instant off.</li>
+      <li>Per-site profiles capping the output at 720p.</li>
+    </ul>
+    <h3>Fun features</h3>
+    <ul>
+      <li>Clap twice to toggle the camera (true camera release — the LED goes off).</li>
+      <li>Snap to vanish into particles over the captured background plate.</li>
+      <li>Wave to recenter, thumbs-up for a 👍 reaction, look-away mute with a “Be right back” card, palm shield, spotlight point, photo booth.</li>
+      <li>Background blur / dim / replace (person segmentation).</li>
+    </ul>
+    <h3>Video quality</h3>
+    <ul>
+      <li>Capture 1080p, output 720p; enhancement presets (Off / Auto / Low-light / Crisp).</li>
+      <li>A degradation ladder that sheds load (hands, segmentation, resolution) when frames slip.</li>
+      <li>Low-power mode: face-only, no hand gestures, 480p.</li>
+    </ul>
+    <h3>Firefox</h3>
+    <ul>
+      <li>Manifest V3 with the gecko id, strict minimum 128.0 (MAIN world), host-permission flow behind the popup button, smoke test (18 checks), install guide. Free unlisted AMO signing documented.</li>
+    </ul>
+    <h3>Android</h3>
+    <ul>
+      <li>Expo / React Native / VisionCamera app: Skia framed preview, BlazeFace, photo + clip capture, enhancement presets, clap + look-away, Kotlin hand-gesture and segmentation plugins, snap vanish, APK build script + guide.</li>
+    </ul>
+    <h3>Hardening</h3>
+    <ul>
+      <li>Accessibility + reduced-motion pass (snap becomes a clean cut, reactions static, wipe off; skip link, focus-visible, prefers-reduced-motion; WCAG AA contrast tested).</li>
+      <li>Soak + fault-injection runs (10,000-frame framer soak, 10,000 random inputs per state machine, hostile settings, throwing tracks, NaN masks) — 6 real faults found and fixed.</li>
+      <li>Zero known open P0/P1, fail-open everywhere.</li>
+    </ul>
+    <h3>Known gaps (honest)</h3>
+    <ul>
+      <li>The Kotlin plugins and the APK have not been compiled on a real Android build yet — the first on-phone run is the proof. The APK follows from the first real Android build.</li>
+      <li>No real-call smoke test on Meet / Zoom / Teams yet — the procedures are in the repo.</li>
+    </ul>
+    <p><a href="https://github.com/mdwasikhan54/panoq/releases/tag/v1.0.0">v1.0.0 on GitHub Releases →</a></p>
+    <p><a href="/">← Back to Panoq</a></p>
+  </div>
+</Base>
