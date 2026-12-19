@@ -13,6 +13,12 @@ function waveSamples(detector: WaveDetector, xs: number[], startMs = 0, stepMs =
 }
 
 describe('WaveDetector', () => {
+  it('drops NaN samples instead of storing them', () => {
+    const w = new WaveDetector();
+    expect(w.update(NaN, 1000)).toBeNull();
+    expect(w.update(0.5, 1100)).toBeNull();
+  });
+
   it('fires on a side-to-side wave', () => {
     const d = new WaveDetector();
     // Wrist swings left-right-left-right, 200 ms apart.
