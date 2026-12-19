@@ -13,9 +13,9 @@ const docsDir = resolve(root, 'apps/site/src/content/docs');
 const readmePath = resolve(root, 'README.md');
 
 let readme = await readFile(readmePath, 'utf8');
-const marker = (name) => new RegExp(`<!-- BEGIN PANOQ DOCS:${name} -->\n?([\s\S]*?)<!-- END PANOQ DOCS:${name} -->`, 'm');
+const marker = (name) => new RegExp(`<!-- BEGIN PANOQ DOCS:${name} -->\n?([\\s\\S]*?)<!-- END PANOQ DOCS:${name} -->`, 'm');
 
-for (const name of ['features', 'install-chrome', 'install-firefox', 'install-android']) {
+for (const name of ['features', 'install-chrome', 'install-firefox', 'install-android', 'use-cases', 'faq']) {
   const doc = (await readFile(resolve(docsDir, `${name}.md`), 'utf8')).trim();
   const match = readme.match(marker(name));
   if (!match) throw new Error(`README.md is missing the PANOQ DOCS:${name} markers`);
