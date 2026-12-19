@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { PANOQ_VERSION } from '@panoq/core';
+import { Button, SegmentedControl, Slider, Toggle } from '@panoq/ui-web';
+import '@panoq/ui-web/ui.css';
+import './options.css';
+import { loadSettings, saveSettings, useSettings } from '../../src/settings-store';
+
+const FEATURE_LABELS = [
+  ['clapToggle', 'Clap toggle — clap once to turn the camera off, again to come back'],
+  ['snapVanish', 'Snap vanish — snap your fingers and dissolve out of frame'],
+  ['wavePan', 'Wave to pan — wave to re-centre the frame on you'],
+  ['thumbsUp', 'Thumbs-up reaction'],
+  ['lookAwayMute', 'Look-away mute — turn away and the camera pauses'],
+  ['spotlight', 'Spotlight — point the frame where you want it'],
+] as const;
+
+function Options() {
+  const [settings, patch] = useSettings();
+  const [cameras, setCameras] = useState<string[]>([]);
+  const [panicCapture, setPanicCapture] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void navigator.mediaDevices
+      ?.enumerateDevices()
+      .then((devices) => {
+        if (!alive) return;
+        setCameras(devices.filter((d) => d.kind === 'videoinput').map((d) => d.label || 'Camera'));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const resetDefaults = async () => {
+    const fresh = await loadSettings();
+    await saveSettings({ ...fresh, framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 }, enhancement: 'auto', sites: {} });
+  };
+
+  return (
+    <div className="panoq-options">
+      <header className="panoq-options__header">
+        <span className="panoq-options__wordmark">
+          Panoq<span className="panoq-options__dot">.</span>
+        </span>
+        <span className="panoq-options__version">v{PANOQ_VERSION} — settings</span>
+      </header>
+
+      <section>
+        <h2>Framing</h2>
+        <Toggle
+          label="Auto-framing"
+          checked={settings.framing.enabled}
+          onChange={(v) => void patch({ framing: { ...settings.framing, enabled: v } })}
+        />
+        <Slider
+          label="Padding — breathing room around your face"
+          min={0}
+          max={1}
+          step={0.05}
+          value={settings.framing.padding}
+          onChange={(v) => void patch({ framing: { ...settings.framing, padding: v } })}
+        />
+        <Slider
+          label="Zoom strength"
+          min={1}
+          max={3}
+          step={0.1}
+          value={settings.framing.zoom}
+          onChange={(v) => void patch({ framing: { ...settings.framing, zoom: v } })}
+        />
+        <Slider
+          label="Smoothing"
+          min={0}
+          max={0.95}
+          step={0.05}
+          value={settings.framing.smoothing}
+          onChange={(v) => void patch({ framing: { ...settings.framing, smoothing: v } })}
+        />
+        <SegmentedControl
+          label="Enhancement"
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'auto', label: 'Auto' },
+            { value: 'low-light', label: 'Low-light' },
+            { value: 'crisp', label: 'Crisp' },
+          ]}
+          value={settings.enhancement}
+          onChange={(v) => void patch({ enhancement: v })}
+        />
+      </section>
+
+      <section>
+        <h2>Features</h2>
+        {FEATURE_LABELS.map(([key, label]) => (
+          <Toggle
+            key={key}
+            label={label}
+            checked={settings.features[key]}
+            onChange={(v) => void patch({ features: { ...settings.features, [key]: v } })}
+          />
+        ))}
+      </section>
+
+      <section>
+        <h2>Per-site</h2>
+        {Object.keys(settings.sites).length === 0 ? (
+          <p className="panoq-options__note">No per-site overrides yet — turn framing off for a site from the popup.</p>
+        ) : (
+          Object.entries(settings.sites).map(([host, on]) => (
+            <div key={host} className="panoq-options__site">
+              <span>{host}</span>
+              <Toggle
+                label={on ? 'On' : 'Off'}
+                checked={on}
+                onChange={(v) => void patch({ sites: { ...settings.sites, [host]: v } })}
+              />
+            </div>
+          ))
+        )}
+      </section>
+
+      <section>
+        <h2>Camera</h2>
+        {cameras.length === 0 ? (
+          <p className="panoq-options__note">No camera found, or permission not granted yet. Panoq frames whichever camera your call app picks — choose the camera in the call app itself.</p>
+        ) : (
+          <ul className="panoq-options__cameras">
+            {cameras.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2>Keyboard</h2>
+        <p className="panoq-options__note">
+          Panic key — one press, instantly raw camera. Current key: <strong>{settings.panicKey}</strong>
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => setPanicCapture(true)}
+        >
+          {panicCapture ? 'Press a key…' : 'Change panic key'}
+        </Button>
+        {panicCapture && (
+          <input
+            autoFocus
+            className="panoq-options__keycapture"
+            placeholder="Press any key"
+            onKeyDown={(e) => {
+              e.preventDefault();
+              void patch({ panicKey: e.code });
+              setPanicCapture(false);
+            }}
+          />
+        )}
+      </section>
+
+      <section>
+        <h2>Privacy</h2>
+        <p className="panoq-options__note">
+          Face tracking, enhancement and effects all run on this device. No backend, no telemetry, no video
+          leaving your machine — ever. The model file and the WebAssembly runtime are bundled inside the
+          extension; nothing is downloaded at runtime.
+        </p>
+      </section>
+
+      <section className="panoq-options__actions">
+        <Button variant="secondary" onClick={() => window.open('https://github.com/mdwasikhan54/panoq/releases', '_blank')}>
+          Check releases
+        </Button>
+        <Button variant="ghost" onClick={() => void resetDefaults()}>
+          Reset to defaults
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Options />);
