@@ -1,10 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1 and v1.0.2, and what is still missing.">
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1, v1.0.2 and v1.0.3, and what is still missing.">
   <div class="legal">
     <h1>Changelog</h1>
     <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
+
+    <h2><span class="version">v1.0.3</span> — 20 December 2026</h2>
+    <p>A bug-fix release: no new features, only fixes found by testing v1.0.2 live on Meet.</p>
+    <ul>
+      <li>Fixed: face detection never ran at all — the frame bitmap call hung instead of failing, so the fallback never ran and detection stayed wedged. Bitmap calls now get 500 ms each, failures are counted, and the loop retries.</li>
+      <li>Fixed: detection now skips frames the video has no frame for, and re-kicks a stalled video. Diagnostics also show the video's own state, and the tracker says plainly when the host never answers.</li>
+    </ul>
 
     <h2><span class="version">v1.0.2</span> — 20 December 2026</h2>
     <p>A bug-fix release: no new features, only fixes found by testing v1.0.1 live on Meet.</p>
