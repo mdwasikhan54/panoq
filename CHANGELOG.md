@@ -12,6 +12,15 @@ A bug-fix release: no new features, only fixes found by testing v1.0.0 and by th
 - **Inference host channel.** The host only accepts messages from its parent page, and results are posted back to the call site's origin only.
 - **Gesture / segment models stayed dead after a failed load.** A failed lazy-model load now retries after a short cooldown instead of caching its failure forever.
 - **Site fonts are now self-hosted.** The landing page no longer loads fonts from Google — the woff2 files are served from the site itself, so the site makes no third-party requests at all.
+- **Docs told three different truths.** The Firefox install claimed a signed build installs permanently (no signing exists — it is a temporary add-on, reloaded each Firefox restart); the Android install told users to download an APK that does not exist yet; several pages said face tracking runs \"10 times a second\" (it runs up to 10, slower in low-power mode). All three now say one honest thing everywhere, and the docs explain why the extension asks for access to every site.
+- **Popup controls were unreachable.** The popup held ~17 controls with no height limit, past Chrome's 600 px popup cap — the lower controls could not be reached. The popup is now 360 px wide, capped at 600 px, and scrolls. Long hostnames wrap instead of overflowing the row.
+- **\"Reset to defaults\" did not reset.** It only overwrote framing, enhancement and sites, silently keeping everything else. It now restores the full default settings. The panic-key capture also swallowed every key with no way out — Escape now cancels, Tab moves on, and a lone modifier is ignored.
+- **Settings leaked to page scripts.** The bridge wrote the full settings (including the per-site map for every site) onto the page, readable by any script there. Only the current site's flag is mirrored now.
+- **Mobile fixes.** Empty-state text was invisible on the dark background; the HUD and buttons sat under the notch (hardcoded offsets, now safe-area insets); white-on-orange text failed contrast (now near-black on orange); a failed recording start left the button stuck on \"Stop\"; a bad frame could kill the frame processor (now guarded); Skia pictures, surfaces and snapshots are now disposed instead of leaking GPU memory; both screens now use the design tokens instead of hardcoded colours.
+- **Crop aspect drift.** The smoother moved the crop's width and height independently, so the aspect drifted off 16:9 mid-move and the picture warped. The crop is now re-fit to the output aspect on every frame.
+- **Hidden-tab freeze.** The pipeline ran only on requestAnimationFrame, which stops in a hidden tab — the call froze. A timer drives it while the tab is hidden.
+- **Shield / spotlight stuck.** When gestures were gated off (low-power mode, or the features turned off), the last shield/spotlight state stuck forever. Both clear the moment gestures go off.
+- **WebGL context leak.** Stopping the pipeline never released the compositor's GL context, program, texture or buffer — every restart leaked one (browsers cap live contexts per page). All are released on stop now.
 
 ## 1.0.0 — 2026-12-19
 
