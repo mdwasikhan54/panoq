@@ -13,6 +13,17 @@
         "apps/extension/public/models/blaze_face_short_range.tflite",
         "apps/mobile/assets/models/blaze_face_short_range.tflite"
       ]
+    },
+    {
+      "name": "gesture_recognizer",
+      "kind": "gesture-recognizer",
+      "source": "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+      "bytes": 8373440,
+      "sha256": "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482",
+      "license": "Apache-2.0",
+      "targets": [
+        "apps/extension/public/models/gesture_recognizer.task"
+      ]
     }
   ],
   "wasm": [
