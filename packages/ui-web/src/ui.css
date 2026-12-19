@@ -23,6 +23,12 @@
   color: var(--panoq-text);
   font: 400 15px/22px "Inter", system-ui, sans-serif;
 }
+.panoq-toggle__label {
+  /* A long label (e.g. "This site (very-long-hostname.example.com)")
+   * must wrap instead of overflowing the 360 px popup row. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .panoq-toggle__switch {
   width: 52px;
   height: 32px;
