@@ -21,7 +21,7 @@ export * from './snap-detector';
 export * from './background-plate';
 export * from './power';
 
-export const PANOQ_VERSION = '1.0.2';
+export const PANOQ_VERSION = '1.0.3';
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));

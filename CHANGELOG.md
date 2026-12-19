@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3 — 2026-12-20
+
+A bug-fix release: no new features, only fixes found by testing v1.0.2 live on Meet.
+
+### Fixed
+
+- **Face detection never ran at all — the frame bitmap hung.** The pipeline loop ran at 61 fps with zero detects and no error: `createImageBitmap(video)` never settled (neither resolving nor rejecting), so the canvas fallback never ran and detection stayed wedged. Bitmap calls now get 500 ms each before the fallback runs, failures are counted, and the loop retries — detection can never wedge like this again.
+- **Detection skipped frames the video had no frame for, and re-kicks a stalled video.** Detection and gesture polling now skip frames while the video has no current frame, and the loop re-tries `play()` while the video is stalled.
+- **Diagnostics now show the video's own state and a silent tracker.** The diagnostics publish the video's ready state, pause state and current time, and the tracker records "inference host did not answer" after a silent wait instead of staying quiet — so the next diagnostics paste pinpoints exactly which side is dead.
+
 ## 1.0.2 — 2026-12-20
 
 A bug-fix release: no new features, only fixes found by testing v1.0.1 live on Meet.
