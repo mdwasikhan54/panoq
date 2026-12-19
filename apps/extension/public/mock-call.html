@@ -3,19 +3,38 @@
 <head><meta charset="utf-8"><title>Panoq mock call</title></head>
 <body>
 <h1>Panoq mock call</h1>
-<p>Open this page with the Panoq extension loaded. Click Start camera: if the wrap works, the video you see comes from the canvas-processed stream.</p>
+<p>Open this page with the Panoq extension loaded. Click Start camera: the wrap intercepts getUserMedia, so the video you see is the live auto-framed output — move around and the frame should follow you. Stop camera tests the stop() release.</p>
 <button id="start">Start camera</button>
+<button id="stop" disabled>Stop camera</button>
 <p id="status">Not started</p>
+<p id="framing">Framing: unknown</p>
 <video id="v" autoplay playsinline muted style="max-width:100%;background:#111"></video>
 <script>
   const v = document.getElementById('v');
   const s = document.getElementById('status');
-  document.getElementById('start').onclick = async () => {
+  const f = document.getElementById('framing');
+  const startBtn = document.getElementById('start');
+  const stopBtn = document.getElementById('stop');
+  let stream = null;
+  startBtn.onclick = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       v.srcObject = stream;
-      s.textContent = 'Camera on: ' + stream.getTracks().map(t => t.kind + ':' + t.id.slice(0, 8)).join(', ');
+      s.textContent = 'Camera on: ' + stream.getTracks().map(t => t.kind + ':' + t.id.slice(0, 8) + ':' + t.readyState).join(', ');
+      f.textContent = 'Framing: data-panoq-enabled=' + document.documentElement.dataset.panoqEnabled
+        + ', video ' + v.videoWidth + 'x' + v.videoHeight;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
     } catch (e) { s.textContent = 'Error: ' + e.message; }
+  };
+  stopBtn.onclick = () => {
+    if (!stream) return;
+    stream.getTracks().forEach(t => t.stop());
+    v.srcObject = null;
+    stream = null;
+    s.textContent = 'Camera stopped — tracks released.';
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
   };
 </script>
 </body>
