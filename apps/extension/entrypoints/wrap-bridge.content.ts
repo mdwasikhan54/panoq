@@ -21,6 +21,18 @@ export default defineContentScript({
       applySettingsToDocument(document, validated);
       document.documentElement.dataset.panoqEnabled = validated.framing.enabled ? 'true' : 'false';
     };
+    // MAIN-world check: if the wrapper never announced itself, the
+    // browser has no MAIN world (Firefox < 128) and framing cannot run
+    // on this page. Say so on the DOM + console instead of failing
+    // silently — the popup diagnostics can read the attribute.
+    setTimeout(() => {
+      if (document.documentElement.dataset.panoqWrapped !== 'true') {
+        document.documentElement.dataset.panoqMainMissing = 'true';
+        console.warn(
+          '[panoq] MAIN-world wrapper did not load — framing cannot run here. Firefox 128+ is required.',
+        );
+      }
+    }, 2000);
     chrome.storage.local.get(['panoq:settings', 'panoq:enabled']).then((res) => {
       if (res['panoq:settings'] !== undefined) {
         apply(res['panoq:settings']);
