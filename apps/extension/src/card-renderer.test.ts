@@ -5,8 +5,8 @@ describe('card colours', () => {
   it('uses the Panoq palette', () => {
     expect(CARD_BG).toBe('#0a0a0a');
     expect(CARD_ACCENT).toBe('#ff5a1f');
-    expect(CARD_TITLE).toBe('#ffffff');
-    expect(CARD_SUBTITLE).toBe('#a1a1aa');
+    expect(CARD_TITLE).toBe('#F3ECEB');
+    expect(CARD_SUBTITLE).toBe('#B8B2AD');
   });
 });
 
