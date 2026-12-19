@@ -82,6 +82,7 @@ export class FramingPipeline {
   private snapRenderer: SnapRenderer | null = null;
   private snapActive = false;
   private snapStarting = false;
+  private snapEndsAt = 0;
   private plate = new BackgroundPlate();
   private plateCanvas: HTMLCanvasElement | null = null;
   private bgMask: { mask: Float32Array; width: number; height: number } | null = null;
@@ -469,7 +470,9 @@ export class FramingPipeline {
       }
       // A false return skips this frame; the next frame retries.
       const drawStart = performance.now();
-      this.compositor.draw(source, target, fw, fh, this.enhancement, this.deps.getWipe?.() ?? -1);
+      // Reduced motion disables the A/B wipe.
+      const wipe = settings.reduceMotion ? -1 : (this.deps.getWipe?.() ?? -1);
+      this.compositor.draw(source, target, fw, fh, this.enhancement, wipe);
       this.benchmark.recordDraw(performance.now() - drawStart);
     } else {
       this.draw2D(source, target, size);
@@ -555,6 +558,13 @@ export class FramingPipeline {
       try {
         const result = await segment.call(this.deps.tracker, bitmap);
         if (!result) return;
+        // Reduced motion: no particle burst — the plate appears
+        // as a clean cut and clears after 1.2 s.
+        if (this.deps.getSettings().reduceMotion) {
+          this.snapEndsAt = now + 1200;
+          this.snapActive = true;
+          return;
+        }
         if (!this.snapRenderer) {
           this.snapRenderer = new SnapRenderer({
             createCanvas: (w, h) => {
@@ -598,9 +608,15 @@ export class FramingPipeline {
     ctx.drawImage(video, 0, 0, this.plateCanvas.width, this.plateCanvas.height);
   }
 
-  /** Paint the snap particles over the frame, if a dissolve is running. */
+  /** Paint the snap particles over the frame, if a dissolve is running.
+   *  Reduced motion has no renderer — the plate alone shows until
+   *  the cut ends. */
   private drawSnap(now: number): void {
-    if (!this.snapActive || !this.snapRenderer) return;
+    if (!this.snapActive) return;
+    if (!this.snapRenderer) {
+      if (now >= this.snapEndsAt) this.snapActive = false;
+      return;
+    }
     const canvas = this.canvas;
     if (!canvas) return;
     const layer = this.snapRenderer.draw(now);
@@ -612,9 +628,10 @@ export class FramingPipeline {
     if (this.snapRenderer.done) this.snapActive = false;
   }
 
-  /** Overlay the active reaction (bottom-right, scaled + faded). */
+  /** Overlay the active reaction (bottom-right, scaled + faded —
+   *  static in reduced motion). */
   private drawReaction(now: number): void {
-    const state = this.reaction.current(now);
+    const state = this.reaction.current(now, this.deps.getSettings().reduceMotion);
     const canvas = this.canvas;
     if (!state || !canvas) return;
     if (!this.reactionCanvas || this.reactionEmoji !== state.emoji) {
