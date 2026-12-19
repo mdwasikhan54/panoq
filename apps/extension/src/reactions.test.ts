@@ -30,6 +30,14 @@ describe('ReactionOverlay', () => {
     expect(r.current(3500)).toBeNull();
   });
 
+  it('is static at full size and opacity in reduced motion', () => {
+    const r = new ReactionOverlay();
+    r.show('👍', 1000);
+    expect(r.current(1000, true)).toEqual({ emoji: '👍', scale: 1, opacity: 1 });
+    expect(r.current(3250, true)).toEqual({ emoji: '👍', scale: 1, opacity: 1 });
+    expect(r.current(3500, true)).toBeNull();
+  });
+
   it('replaces the reaction when a new one fires', () => {
     const r = new ReactionOverlay();
     r.show('👍', 1000);
