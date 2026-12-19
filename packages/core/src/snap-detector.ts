@@ -34,6 +34,9 @@ export class SnapDetector {
    * Returns 'triggered' on a snap, 'idle' otherwise.
    */
   update(distance: number, now: number): 'triggered' | 'idle' {
+    // A NaN distance fell through every comparison below (all false)
+    // and fired a snap whenever the history held a real open sample.
+    if (!Number.isFinite(distance)) return 'idle';
     this.history.push({ distance, now });
     while (this.history.length > 0 && now - this.history[0]!.now > this.config.windowMs) {
       this.history.shift();
