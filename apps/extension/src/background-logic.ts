@@ -15,10 +15,12 @@ export function badgeText(settings: PanoqSettings, hostAccess = true): string {
   return settings.framing.enabled ? '' : 'OFF';
 }
 
-/** Badge background: Signal Orange while on or blocked, grey while paused. */
+/** Badge background: Signal Orange while on or blocked, grey while paused.
+ *  The grey is the token outline (#3A3A3E) — it used to be a Tailwind
+ *  grey (#6b7280) that exists nowhere else in the palette. */
 export function badgeBackgroundColor(settings: PanoqSettings, hostAccess = true): string {
   if (!hostAccess) return '#FF5A1F';
-  return settings.framing.enabled ? '#FF5A1F' : '#6b7280';
+  return settings.framing.enabled ? '#FF5A1F' : '#3A3A3E';
 }
 
 /** True when no settings are stored yet, so install should write defaults. */
