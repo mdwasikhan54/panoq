@@ -35,7 +35,11 @@ export interface TrackerStatus {
 export interface Tracker<TFrame> {
   readonly kind: string;
   init(): Promise<void>;
-  detect(frame: TFrame): Promise<Detection[]>;
+  /** Detect faces in one frame. `null` means UNKNOWN — the tracker
+   *  failed, timed out, or never became ready. Callers must NOT
+   *  treat null as "no face" (that is how a dead tracker used to
+   *  put a "Be right back" card over a live call). */
+  detect(frame: TFrame): Promise<Detection[] | null>;
   /** Optional: live health (extension only). */
   getStatus?(): TrackerStatus;
   /** Optional: hand-gesture recognition (extension only; mobile has its own). */
