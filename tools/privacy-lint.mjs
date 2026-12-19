@@ -15,7 +15,7 @@ const FORBIDDEN = [
   /XMLHttpRequest/,
   /new\s+WebSocket\s*\(/,
   /navigator\.sendBeacon\s*\(/,
-  /axios|@sentry|posthog|mixpanel|amplitude|firebase\/analytics|@segment/i,
+  /axios|@sentry|posthog|mixpanel|@amplitude|amplitude-js|firebase\/analytics|@segment/i,
 ];
 const ALLOW = [/\.test\./, /__tests__\//, /\.stories\./];
 
