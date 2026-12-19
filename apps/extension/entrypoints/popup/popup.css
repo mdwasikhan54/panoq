@@ -1,7 +1,7 @@
 /* Popup shell: dark only, Signal Orange accent, pill shapes. */
 .panoq-popup {
   padding: 16px;
-  color: #f3eceb;
+  color: var(--panoq-text);
   font: 400 14px/1.5 "Inter", system-ui, sans-serif;
 }
 .panoq-popup__header {
@@ -14,21 +14,21 @@
   font: 700 22px/1 "DotGothic16", monospace;
   letter-spacing: 0.04em;
 }
-.panoq-popup__dot { color: #ff5a1f; }
-.panoq-popup__version { color: #9a938f; font-size: 12px; }
-.panoq-popup__row { padding: 8px 0; border-top: 1px solid #2a2a2e; }
-.panoq-popup__features { padding: 8px 0; border-top: 1px solid #2a2a2e; }
+.panoq-popup__dot { color: var(--panoq-primary); }
+.panoq-popup__version { color: var(--panoq-text-muted); font-size: 12px; }
+.panoq-popup__row { padding: 8px 0; border-top: 1px solid var(--panoq-outline-variant); }
+.panoq-popup__features { padding: 8px 0; border-top: 1px solid var(--panoq-outline-variant); }
 .panoq-popup__features h2 {
   margin: 0 0 4px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9a938f;
+  color: var(--panoq-text-muted);
 }
 .panoq-popup__footer {
   padding-top: 12px;
-  border-top: 1px solid #2a2a2e;
-  color: #9a938f;
+  border-top: 1px solid var(--panoq-outline-variant);
+  color: var(--panoq-text-muted);
   font-size: 12px;
 }
