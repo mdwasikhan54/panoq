@@ -155,6 +155,14 @@ function Popup() {
         />
       </section>
 
+      <section className="panoq-popup__row">
+        <Toggle
+          label="Reduce motion — no particle burst or animation"
+          checked={settings.reduceMotion}
+          onChange={(v) => void patch({ reduceMotion: v })}
+        />
+      </section>
+
       <section className="panoq-popup__features">
         <h2>Quick toggles</h2>
         {FEATURE_LABELS.map(([key, label]) => (
