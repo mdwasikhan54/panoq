@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { DEFAULT_SETTINGS, validateSettings } from '@panoq/core';
 import { applySettingsToDocument } from '../src/camera-wrap';
+import { PHOTO_EVENT } from '../src/photo-booth';
 
 // ISOLATED world companion to wrap.content.ts: the MAIN-world wrapper
 // cannot touch chrome.storage, so this script mirrors the full
@@ -29,6 +30,15 @@ export default defineContentScript({
           framing: { ...DEFAULT_SETTINGS.framing, enabled: res['panoq:enabled'] !== false },
         });
       }
+    });
+    // Photo booth: the popup messages the tab; the MAIN-world wrapper
+    // cannot hear chrome.runtime, so forward it as a DOM event.
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (msg && typeof msg === 'object' && (msg as { type?: string }).type === 'panoq-photo') {
+        window.dispatchEvent(new CustomEvent(PHOTO_EVENT));
+        sendResponse({ ok: true });
+      }
+      return false;
     });
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
