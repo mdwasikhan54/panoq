@@ -103,6 +103,11 @@ function Options() {
           value={settings.backgroundEffect}
           onChange={(v) => void patch({ backgroundEffect: v })}
         />
+        <Toggle
+          label="Low-power mode — face-only, no hand gestures, 480p output"
+          checked={settings.lowPower}
+          onChange={(v) => void patch({ lowPower: v })}
+        />
       </section>
 
       <section>
