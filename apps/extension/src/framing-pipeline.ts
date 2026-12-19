@@ -9,7 +9,16 @@
 // tracker — the wrapper calls it when the page stops the track.
 import {
   AutoFramer,
+  BRB_CARD,
+  CAMERA_OFF_CARD,
   DEFAULT_AUTO_FRAMER,
+  SHIELD_CARD,
+  DEFAULT_GESTURE_CONFIGS,
+  GestureMachine,
+  LookAwayDetector,
+  PresenceHold,
+  WaveDetector,
+  type CardContent,
   type Detection,
   type PanoqSettings,
   type Rect,
@@ -17,6 +26,9 @@ import {
 } from '@panoq/core';
 import { computeOutputSize, DEFAULT_COMPOSITOR, DEFAULT_ENHANCEMENT, WebGLCompositor, type EnhancementParams } from './webgl-compositor';
 import { analyzeFrame, enhancementForFrame, smoothEnhancement } from './frame-analyzer';
+import { renderCard } from './card-renderer';
+import { spotlightDetection } from './spotlight';
+import { ReactionOverlay, renderReaction } from './reactions';
 import {
   degradationFor,
   detectIntervalFor,
@@ -46,6 +58,22 @@ export class FramingPipeline {
   private autoFramer: AutoFramer | null = null;
   private lastFramingKey = '';
   private lastDetections: Detection[] = [];
+  private sourceReleased = false;
+  private lookAway = new LookAwayDetector();
+  private lookAwayActive = false;
+  private cardCanvas: HTMLCanvasElement | null = null;
+  private cardKey = '';
+  private thumbsUp = new GestureMachine({ kind: 'thumbs-up', ...DEFAULT_GESTURE_CONFIGS['thumbs-up'] });
+  private wave = new WaveDetector();
+  private palmHold = new PresenceHold({ activateAfterMs: 300, deactivateAfterMs: 300 });
+  private shielded = false;
+  private pointHold = new PresenceHold({ activateAfterMs: 200, deactivateAfterMs: 300 });
+  private spotlight: { x: number; y: number } | null = null;
+  private reaction = new ReactionOverlay();
+  private reactionCanvas: HTMLCanvasElement | null = null;
+  private reactionEmoji = '';
+  private lastGesturePoll = 0;
+  private gestureInFlight = false;
   private lastDetect = 0;
   private detectInFlight = false;
   private lastAnalyze = 0;
@@ -92,6 +120,44 @@ export class FramingPipeline {
     }
   }
 
+  /**
+   * True camera release: drop the video element's source so the loop
+   * draws black, or hand it a fresh track to resume. The output track
+   * never stops — the call keeps receiving video the whole time.
+   */
+  setSourceReleased(released: boolean, track?: MediaStreamTrack): void {
+    this.sourceReleased = released;
+    const video = this.video;
+    if (!video) return;
+    if (released) {
+      video.pause();
+      video.srcObject = null;
+      this.lastDetections = [];
+    } else if (track) {
+      video.srcObject = new MediaStream([track]);
+      void video.play().catch(() => undefined);
+      this.autoFramer?.reset();
+      this.lastDetections = [];
+    }
+  }
+
+  /** Draw the card for the current muted state (cached per card + size). */
+  private drawCard(card: CardContent): void {
+    const canvas = this.canvas;
+    if (!canvas) return;
+    const key = `${card.title}:${canvas.width}x${canvas.height}`;
+    if (!this.cardCanvas || this.cardKey !== key) {
+      this.cardCanvas = renderCard(card, canvas.width, canvas.height);
+      this.cardKey = key;
+    }
+    if (this.compositor) {
+      const full = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+      this.compositor.draw(this.cardCanvas, full, canvas.width, canvas.height, DEFAULT_ENHANCEMENT);
+    } else {
+      this.ctx2d?.drawImage(this.cardCanvas, 0, 0);
+    }
+  }
+
   stop(): void {
     this.running = false;
     cancelAnimationFrame(this.raf);
@@ -127,7 +193,14 @@ export class FramingPipeline {
     this.raf = requestAnimationFrame(this.loop);
     const video = this.video;
     const canvas = this.canvas;
-    if (!video || !canvas || video.videoWidth === 0) return;
+    if (!video || !canvas) return;
+    if (this.sourceReleased || this.lookAwayActive || this.shielded) {
+      this.drawCard(
+        this.sourceReleased ? CAMERA_OFF_CARD : this.shielded ? SHIELD_CARD : BRB_CARD,
+      );
+      return;
+    }
+    if (video.videoWidth === 0) return;
     const fw = video.videoWidth;
     const fh = video.videoHeight;
     const settings = this.deps.getSettings();
@@ -155,6 +228,65 @@ export class FramingPipeline {
           this.detectInFlight = false;
         });
     }
+    // Hand gestures: poll at most every 200 ms, gated on the feature
+    // toggles and on the tracker offering gestures at all. One poll
+    // feeds both the thumbs-up machine and the wave detector.
+    const gestureInterval = 200;
+    if (
+      (settings.features.thumbsUp || settings.features.wavePan || settings.features.palmShield) &&
+      this.deps.tracker.detectGestures &&
+      now - this.lastGesturePoll >= gestureInterval &&
+      !this.gestureInFlight
+    ) {
+      this.lastGesturePoll = now;
+      this.gestureInFlight = true;
+      createImageBitmap(video)
+        .then((bitmap) =>
+          this.deps.tracker
+            .detectGestures!(bitmap)
+            .then((gestures) => {
+              const list = gestures ?? [];
+              if (settings.features.thumbsUp) {
+                const top = list.find((g) => g.category === 'Thumb_Up');
+                if (this.thumbsUp.update(!!top, top?.score ?? 0, now) === 'triggered') {
+                  this.reaction.show('👍', now);
+                }
+              }
+              if (settings.features.wavePan) {
+                // Wrist x is landmark 0 of the first hand.
+                const wristX = list[0]?.landmarks?.[0]?.x;
+                if (wristX !== undefined && this.wave.update(wristX, now) === 'triggered') {
+                  // Snap the frame to the face at once, no easing lag.
+                  this.autoFramer?.reset();
+                  this.reaction.show('👋', now);
+                }
+              }
+              if (settings.features.palmShield) {
+                const palm = list.some((g) => g.category === 'Open_Palm' && g.score >= 0.7);
+                this.shielded = this.palmHold.update(palm, now);
+              } else {
+                this.shielded = false;
+              }
+              if (settings.features.spotlight) {
+                // Index fingertip is landmark 8.
+                const point = list.find((g) => g.category === 'Pointing_Up' && g.score >= 0.7);
+                const tip = point?.landmarks?.[8];
+                const active = this.pointHold.update(!!tip, now);
+                this.spotlight = active && tip ? { x: tip.x, y: tip.y } : null;
+              } else {
+                this.spotlight = null;
+              }
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              this.gestureInFlight = false;
+              bitmap.close();
+            }),
+        )
+        .catch(() => {
+          this.gestureInFlight = false;
+        });
+    }
     // Self-benchmark: every 2 s, re-read the ladder rung from the
     // measured detect time, draw time and fps.
     const fps = this.benchmark.tick(now);
@@ -165,8 +297,26 @@ export class FramingPipeline {
       this.degradation = degradationFor(snap);
       this.benchmark.reset();
     }
+    // Look-away mute: a sustained absence mutes the video; the face
+    // coming back resumes it. Gated on the feature toggle.
+    if (settings.features.lookAwayMute) {
+      this.lookAwayActive =
+        this.lookAway.update(this.lastDetections.length > 0, now) === 'away';
+      if (this.lookAwayActive) {
+        this.drawCard(BRB_CARD);
+        return;
+      }
+    } else {
+      this.lookAwayActive = false;
+    }
     const framer = this.ensureFramer(fw, fh, settings);
-    const target = framer.update(this.lastDetections, now / 1000);
+    // Spotlight: while the finger is up, the framer centres on the
+    // fingertip instead of the face, then eases back when it lowers.
+    const detections =
+      this.spotlight !== null
+        ? [spotlightDetection(this.spotlight.x, this.spotlight.y, fw, fh)]
+        : this.lastDetections;
+    const target = framer.update(detections, now / 1000);
     const size =
       this.degradation >= 3 ? computeOutputSize(fw, fh, 854, 480) : computeOutputSize(fw, fh);
     // Re-measure the frame twice a second and ease the enhancement
@@ -207,7 +357,31 @@ export class FramingPipeline {
     } else {
       this.draw2D(video, target, size);
     }
+    this.drawReaction(now);
   };
+
+  /** Overlay the active reaction (bottom-right, scaled + faded). */
+  private drawReaction(now: number): void {
+    const state = this.reaction.current(now);
+    const canvas = this.canvas;
+    if (!state || !canvas) return;
+    if (!this.reactionCanvas || this.reactionEmoji !== state.emoji) {
+      this.reactionCanvas = renderReaction(state.emoji);
+      this.reactionEmoji = state.emoji;
+    }
+    const base = Math.round(Math.min(canvas.width, canvas.height) * 0.22);
+    const size = Math.max(24, Math.round(base * state.scale));
+    const x = canvas.width - size - 24;
+    const y = canvas.height - size - 24;
+    if (this.compositor) {
+      this.compositor.drawOverlay(this.reactionCanvas, x, y, size, size);
+    } else if (this.ctx2d) {
+      this.ctx2d.save();
+      this.ctx2d.globalAlpha = state.opacity;
+      this.ctx2d.drawImage(this.reactionCanvas, x, y, size, size);
+      this.ctx2d.restore();
+    }
+  }
 
   private draw2D(
     video: HTMLVideoElement,
