@@ -17,6 +17,8 @@ import {
   GestureMachine,
   LookAwayDetector,
   PresenceHold,
+  SnapDetector,
+  tipDistance,
   WaveDetector,
   type CardContent,
   type Detection,
@@ -28,6 +30,7 @@ import { computeOutputSize, DEFAULT_COMPOSITOR, DEFAULT_ENHANCEMENT, WebGLCompos
 import { analyzeFrame, enhancementForFrame, smoothEnhancement } from './frame-analyzer';
 import { renderCard } from './card-renderer';
 import { spotlightDetection } from './spotlight';
+import { SnapRenderer } from './snap-renderer';
 import { ReactionOverlay, renderReaction } from './reactions';
 import {
   degradationFor,
@@ -69,6 +72,12 @@ export class FramingPipeline {
   private shielded = false;
   private pointHold = new PresenceHold({ activateAfterMs: 200, deactivateAfterMs: 300 });
   private spotlight: { x: number; y: number } | null = null;
+  private snapDetector = new SnapDetector();
+  private snapRenderer: SnapRenderer | null = null;
+  private snapActive = false;
+  private snapStarting = false;
+  private photoPending: ((url: string | null) => void) | null = null;
+  private photoTimer: ReturnType<typeof setTimeout> | null = null;
   private reaction = new ReactionOverlay();
   private reactionCanvas: HTMLCanvasElement | null = null;
   private reactionEmoji = '';
@@ -125,6 +134,40 @@ export class FramingPipeline {
    * draws black, or hand it a fresh track to resume. The output track
    * never stops — the call keeps receiving video the whole time.
    */
+  /**
+   * Capture the next drawn frame as a PNG data URL. Resolves on the
+   * next frame (a WebGL canvas must be read while its buffer is live);
+   * resolves null if no frame is drawn within 2 s.
+   */
+  requestPhoto(): Promise<string | null> {
+    if (this.photoPending !== null) return Promise.resolve(null);
+    return new Promise<string | null>((resolve) => {
+      this.photoPending = resolve;
+      this.photoTimer = setTimeout(() => {
+        if (this.photoPending === resolve) {
+          this.photoPending = null;
+          resolve(null);
+        }
+      }, 2000);
+    });
+  }
+
+  /** Read the output canvas after a draw, resolving a pending capture. */
+  private capturePending(): void {
+    if (this.photoPending === null) return;
+    const resolve = this.photoPending;
+    this.photoPending = null;
+    if (this.photoTimer !== null) {
+      clearTimeout(this.photoTimer);
+      this.photoTimer = null;
+    }
+    try {
+      resolve(this.canvas ? this.canvas.toDataURL('image/png') : null);
+    } catch {
+      resolve(null);
+    }
+  }
+
   setSourceReleased(released: boolean, track?: MediaStreamTrack): void {
     this.sourceReleased = released;
     const video = this.video;
@@ -198,6 +241,7 @@ export class FramingPipeline {
       this.drawCard(
         this.sourceReleased ? CAMERA_OFF_CARD : this.shielded ? SHIELD_CARD : BRB_CARD,
       );
+      this.capturePending();
       return;
     }
     if (video.videoWidth === 0) return;
@@ -231,9 +275,15 @@ export class FramingPipeline {
     // Hand gestures: poll at most every 200 ms, gated on the feature
     // toggles and on the tracker offering gestures at all. One poll
     // feeds both the thumbs-up machine and the wave detector.
-    const gestureInterval = 200;
+    // Snaps are fast (~100 ms), so the poll runs twice as often while
+    // snap vanish is on — otherwise the close falls between samples.
+    const gestureInterval = settings.features.snapVanish ? 100 : 200;
     if (
-      (settings.features.thumbsUp || settings.features.wavePan || settings.features.palmShield) &&
+      (settings.features.thumbsUp ||
+        settings.features.wavePan ||
+        settings.features.palmShield ||
+        settings.features.spotlight ||
+        settings.features.snapVanish) &&
       this.deps.tracker.detectGestures &&
       now - this.lastGesturePoll >= gestureInterval &&
       !this.gestureInFlight
@@ -276,6 +326,18 @@ export class FramingPipeline {
               } else {
                 this.spotlight = null;
               }
+              if (settings.features.snapVanish && this.deps.tracker.segment) {
+                const hand = list[0];
+                const thumb = hand?.landmarks?.[4];
+                const index = hand?.landmarks?.[8];
+                if (
+                  thumb &&
+                  index &&
+                  this.snapDetector.update(tipDistance(thumb, index), now) === 'triggered'
+                ) {
+                  void this.startSnap(now);
+                }
+              }
             })
             .catch(() => undefined)
             .finally(() => {
@@ -304,6 +366,7 @@ export class FramingPipeline {
         this.lookAway.update(this.lastDetections.length > 0, now) === 'away';
       if (this.lookAwayActive) {
         this.drawCard(BRB_CARD);
+        this.capturePending();
         return;
       }
     } else {
@@ -344,6 +407,7 @@ export class FramingPipeline {
       } else {
         this.draw2D(video, full, size);
       }
+      this.capturePending();
       return;
     }
     if (this.compositor) {
@@ -358,7 +422,70 @@ export class FramingPipeline {
       this.draw2D(video, target, size);
     }
     this.drawReaction(now);
+    this.drawSnap(now);
+    this.capturePending();
   };
+
+  /**
+   * Start a snap vanish: segment the person, dissolve them into
+   * particles. One snap at a time; a snap while one is running is
+   * ignored. Fail-open: any failure just leaves the video as-is.
+   */
+  private async startSnap(now: number): Promise<void> {
+    if (this.snapActive || this.snapStarting) return;
+    const video = this.video;
+    const canvas = this.canvas;
+    const segment = this.deps.tracker.segment;
+    if (!video || !canvas || !segment || video.videoWidth === 0) return;
+    this.snapStarting = true;
+    try {
+      const bitmap = await createImageBitmap(video);
+      try {
+        const result = await segment.call(this.deps.tracker, bitmap);
+        if (!result) return;
+        if (!this.snapRenderer) {
+          this.snapRenderer = new SnapRenderer({
+            createCanvas: (w, h) => {
+              const c = document.createElement('canvas');
+              c.width = w;
+              c.height = h;
+              return c;
+            },
+          });
+        }
+        this.snapRenderer.start(
+          result.mask,
+          result.width,
+          result.height,
+          video,
+          canvas.width,
+          canvas.height,
+          now,
+        );
+        this.snapActive = true;
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // Fail-open: the video keeps playing, no dissolve.
+    } finally {
+      this.snapStarting = false;
+    }
+  }
+
+  /** Paint the snap particles over the frame, if a dissolve is running. */
+  private drawSnap(now: number): void {
+    if (!this.snapActive || !this.snapRenderer) return;
+    const canvas = this.canvas;
+    if (!canvas) return;
+    const layer = this.snapRenderer.draw(now);
+    if (layer && this.compositor) {
+      this.compositor.drawOverlay(layer, 0, 0, canvas.width, canvas.height);
+    } else if (layer && this.ctx2d) {
+      this.ctx2d.drawImage(layer, 0, 0);
+    }
+    if (this.snapRenderer.done) this.snapActive = false;
+  }
 
   /** Overlay the active reaction (bottom-right, scaled + faded). */
   private drawReaction(now: number): void {
