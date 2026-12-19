@@ -8,6 +8,7 @@ const host = createInferenceHost({
   postToPage: (msg) => window.parent.postMessage(msg, '*'),
   wasmBaseUrl: chrome.runtime.getURL('wasm/'),
   modelPath: chrome.runtime.getURL('models/blaze_face_short_range.tflite'),
+  gestureModelPath: chrome.runtime.getURL('models/gesture_recognizer.task'),
 });
 
 window.addEventListener('message', (ev) => {
