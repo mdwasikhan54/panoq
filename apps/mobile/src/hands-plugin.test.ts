@@ -61,6 +61,17 @@ describe('parseGestureResults', () => {
     ]);
   });
 
+  it('drops NaN scores and NaN landmarks', () => {
+    const raw = [
+      { category: 'Open_Palm', score: NaN, handedness: 'Right', landmarks: [[0.5, 0.5]] },
+      { category: 'Open_Palm', score: 0.9, handedness: 'Right', landmarks: [[NaN, 0.5], [0.5, 0.5]] },
+    ];
+    const out = parseGestureResults(raw);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.landmarks).toHaveLength(1);
+    expect(out[0]!.landmarks[0]).toEqual({ x: 0.5, y: 0.5, z: 0 });
+  });
+
   it('returns [] for non-array input', () => {
     expect(parseGestureResults(null)).toEqual([]);
     expect(parseGestureResults('nope')).toEqual([]);
