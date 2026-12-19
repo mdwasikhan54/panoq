@@ -12,7 +12,14 @@ const key = existsSync(keyPath)
   : undefined;
 
 export default defineConfig({
-  manifest: {
+  // MV3 everywhere: WXT defaults Firefox to MV2. The override is the
+  // top-level manifestVersion option — a manifest_version inside the
+  // manifest object is deleted by WXT with a warning.
+  manifestVersion: 3,
+  // Firefox gets its gecko id (unlisted signing) + a no-data-collection
+  // declaration; Chrome gets the pinned key. Neither leaks into the
+  // other browser's manifest.
+  manifest: ({ browser }) => ({
     name: 'Panoq',
     description: 'AI auto-framing for video calls - face tracking, smart crop & zoom. 100% on-device.',
     permissions: ['storage'],
@@ -26,6 +33,17 @@ export default defineConfig({
         matches: ['<all_urls>'],
       },
     ],
-    ...(key ? { key } : {}),
-  },
+    ...(browser === 'chrome' && key ? { key } : {}),
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: 'panoq@mdwasikhan54.github.io',
+              strict_min_version: '121.0',
+              data_collection_permissions: { required: [] },
+            },
+          },
+        }
+      : {}),
+  }),
 });
