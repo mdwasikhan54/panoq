@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DetectRequest, HostMessage } from '@panoq/core';
+import type { DetectRequest, GestureRequest, HostMessage } from '@panoq/core';
 import { TrackerWeb, type TrackerWebTransport } from './tracker-web';
 
 function fakeTransport(): TrackerWebTransport & {
-  posted: DetectRequest[];
+  posted: Array<DetectRequest | GestureRequest>;
   deliver: (msg: HostMessage) => void;
 } {
   const listeners: Array<(msg: HostMessage) => void> = [];
-  const posted: DetectRequest[] = [];
+  const posted: Array<DetectRequest | GestureRequest> = [];
   return {
     posted,
     dispose: vi.fn(),
-    postMessage: (msg: DetectRequest) => {
+    postMessage: (msg: DetectRequest | GestureRequest) => {
       posted.push(msg);
     },
     addListener: (fn: (msg: HostMessage) => void) => {
@@ -78,5 +78,26 @@ describe('TrackerWeb', () => {
     tracker.dispose();
     expect(transport.dispose).toHaveBeenCalledTimes(1);
     expect(await tracker.detect(bitmap())).toEqual([]);
+  });
+});
+
+describe('TrackerWeb.detectGestures', () => {
+  it('returns recognised gestures once the host is ready', async () => {
+    const transport = fakeTransport();
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100 });
+    await tracker.init();
+    transport.deliver({ type: 'panoq-host-ready' });
+    const gestures = [{ category: 'Thumb_Up', score: 0.9, handedness: 'Right' as const, landmarks: [] }];
+    const p = tracker.detectGestures(bitmap());
+    transport.deliver({ type: 'panoq-gesture-result', id: 1, gestures });
+    await expect(p).resolves.toEqual(gestures);
+  });
+
+  it('returns [] when the host never answers', async () => {
+    const transport = fakeTransport();
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10 });
+    await tracker.init();
+    transport.deliver({ type: 'panoq-host-ready' });
+    await expect(tracker.detectGestures(bitmap())).resolves.toEqual([]);
   });
 });
