@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { wrapGetUserMedia, type StreamLike, type TrackLike } from './camera-wrap';
+import { DEFAULT_SETTINGS } from '@panoq/core';
+import {
+  applySettingsToDocument,
+  createSettingsMirror,
+  wrapGetUserMedia,
+  type DocumentLike,
+  type StreamLike,
+  type TrackLike,
+} from './camera-wrap';
 
-function fakeTrack(kind: 'video' | 'audio', id: string): TrackLike {
-  return { kind, id, stop: vi.fn() };
+function fakeTrack(kind: 'video' | 'audio', id: string): TrackLike & { stop: ReturnType<typeof vi.fn> } {
+  return { kind, id, readyState: 'live', onended: null, stop: vi.fn() };
 }
 
 function fakeStream(tracks: TrackLike[]): StreamLike & { _tracks: TrackLike[] } {
@@ -13,6 +21,26 @@ function fakeStream(tracks: TrackLike[]): StreamLike & { _tracks: TrackLike[] } 
   };
 }
 
+function fakeDocument(): DocumentLike & { attrs: Map<string, string> } {
+  const attrs = new Map<string, string>();
+  return {
+    attrs,
+    documentElement: {
+      getAttribute: (n: string) => attrs.get(n) ?? null,
+      setAttribute: (n: string, v: string) => {
+        attrs.set(n, v);
+      },
+    },
+  };
+}
+
+const enabledDeps = (overrides: Record<string, unknown> = {}) => ({
+  processVideoTrack: () => fakeTrack('video', 'p1'),
+  getSettings: () => ({ ...DEFAULT_SETTINGS }),
+  createStream: (tracks: TrackLike[]) => fakeStream(tracks) as unknown as MediaStream,
+  ...overrides,
+});
+
 describe('wrapGetUserMedia', () => {
   it('replaces the video track and keeps audio when enabled', async () => {
     const video = fakeTrack('video', 'v1');
@@ -22,7 +50,7 @@ describe('wrapGetUserMedia', () => {
     let outTracks: TrackLike[] = [];
     const wrapped = wrapGetUserMedia(original, {
       processVideoTrack: () => processed,
-      isEnabled: () => true,
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
       createStream: (tracks) => {
         outTracks = tracks;
         return fakeStream(tracks) as unknown as MediaStream;
@@ -34,13 +62,13 @@ describe('wrapGetUserMedia', () => {
     expect(outTracks).not.toContain(video);
   });
 
-  it('returns the original stream untouched when disabled', async () => {
+  it('returns the original stream untouched when framing is disabled', async () => {
     const video = fakeTrack('video', 'v1');
     const stream = fakeStream([video]) as unknown as MediaStream;
     const original = vi.fn(async () => stream);
     const wrapped = wrapGetUserMedia(original, {
       processVideoTrack: () => fakeTrack('video', 'p1'),
-      isEnabled: () => false,
+      getSettings: () => ({ ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, enabled: false } }),
       createStream: () => {
         throw new Error('must not be called');
       },
@@ -57,7 +85,7 @@ describe('wrapGetUserMedia', () => {
       processVideoTrack: () => {
         throw new Error('canvas exploded');
       },
-      isEnabled: () => true,
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
       createStream: (tracks) => fakeStream(tracks) as unknown as MediaStream,
     });
     const out = await wrapped({ video: true });
@@ -70,7 +98,7 @@ describe('wrapGetUserMedia', () => {
     const original = vi.fn(async () => stream);
     const wrapped = wrapGetUserMedia(original, {
       processVideoTrack: () => fakeTrack('video', 'p1'),
-      isEnabled: () => true,
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
       createStream: () => {
         throw new Error('must not be called');
       },
@@ -83,11 +111,146 @@ describe('wrapGetUserMedia', () => {
     const original = vi.fn(async () => {
       throw new DOMException('Permission denied', 'NotAllowedError');
     });
-    const wrapped = wrapGetUserMedia(original, {
-      processVideoTrack: () => null,
-      isEnabled: () => true,
-      createStream: (tracks) => fakeStream(tracks) as unknown as MediaStream,
-    });
+    const wrapped = wrapGetUserMedia(original, enabledDeps());
     await expect(wrapped({ video: true })).rejects.toThrow('Permission denied');
+  });
+
+  it('processes every video track', async () => {
+    const v1 = fakeTrack('video', 'v1');
+    const v2 = fakeTrack('video', 'v2');
+    const original = vi.fn(async () => fakeStream([v1, v2]) as unknown as MediaStream);
+    let outTracks: TrackLike[] = [];
+    const wrapped = wrapGetUserMedia(original, {
+      processVideoTrack: (t) => fakeTrack('video', `p-${t.id}`),
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
+      createStream: (tracks) => {
+        outTracks = tracks;
+        return fakeStream(tracks) as unknown as MediaStream;
+      },
+    });
+    await wrapped({ video: true });
+    expect(outTracks).toHaveLength(2);
+    expect(outTracks.map((t) => t.id)).toEqual(['p-v1', 'p-v2']);
+  });
+
+  it('passes a track through when its processing returns null', async () => {
+    const v1 = fakeTrack('video', 'v1');
+    const v2 = fakeTrack('video', 'v2');
+    const original = vi.fn(async () => fakeStream([v1, v2]) as unknown as MediaStream);
+    let outTracks: TrackLike[] = [];
+    const wrapped = wrapGetUserMedia(original, {
+      processVideoTrack: (t) => (t.id === 'v1' ? null : fakeTrack('video', 'p-v2')),
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
+      createStream: (tracks) => {
+        outTracks = tracks;
+        return fakeStream(tracks) as unknown as MediaStream;
+      },
+    });
+    await wrapped({ video: true });
+    expect(outTracks).toContain(v1);
+    expect(outTracks.map((t) => t.id)).toContain('p-v2');
+  });
+
+  it('passes an ended track through unprocessed', async () => {
+    const video = fakeTrack('video', 'v1');
+    video.readyState = 'ended';
+    const original = vi.fn(async () => fakeStream([video]) as unknown as MediaStream);
+    let outTracks: TrackLike[] = [];
+    const wrapped = wrapGetUserMedia(original, {
+      processVideoTrack: () => fakeTrack('video', 'p1'),
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
+      createStream: (tracks) => {
+        outTracks = tracks;
+        return fakeStream(tracks) as unknown as MediaStream;
+      },
+    });
+    await wrapped({ video: true });
+    expect(outTracks).toEqual([video]);
+  });
+
+  it('stopping the outgoing track stops the source and releases once', async () => {
+    const video = fakeTrack('video', 'v1');
+    const processed = fakeTrack('video', 'p1');
+    const originalStop = processed.stop; // the wrapper replaces stop with release
+    const onRelease = vi.fn();
+    const original = vi.fn(async () => fakeStream([video]) as unknown as MediaStream);
+    let outTracks: TrackLike[] = [];
+    const wrapped = wrapGetUserMedia(original, {
+      processVideoTrack: () => processed,
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
+      createStream: (tracks) => {
+        outTracks = tracks;
+        return fakeStream(tracks) as unknown as MediaStream;
+      },
+      onRelease,
+    });
+    await wrapped({ video: true });
+    const out = outTracks[0]!;
+    out.stop();
+    out.stop(); // second stop is a no-op
+    expect(video.stop).toHaveBeenCalledTimes(1);
+    expect(originalStop).toHaveBeenCalledTimes(1); // the original stop, via release
+    expect(onRelease).toHaveBeenCalledTimes(1);
+    expect(onRelease).toHaveBeenCalledWith(video);
+  });
+
+  it('a source that ends stops the processed track', async () => {
+    const video = fakeTrack('video', 'v1');
+    const processed = fakeTrack('video', 'p1');
+    const originalStop = processed.stop; // the wrapper replaces stop with release
+    const original = vi.fn(async () => fakeStream([video]) as unknown as MediaStream);
+    let outTracks: TrackLike[] = [];
+    const wrapped = wrapGetUserMedia(original, {
+      processVideoTrack: () => processed,
+      getSettings: () => ({ ...DEFAULT_SETTINGS }),
+      createStream: (tracks) => {
+        outTracks = tracks;
+        return fakeStream(tracks) as unknown as MediaStream;
+      },
+    });
+    await wrapped({ video: true });
+    expect(outTracks[0]).toBe(processed);
+    video.onended?.(new Event('ended'));
+    expect(originalStop).toHaveBeenCalledTimes(1);
+    expect(video.stop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('settings mirror', () => {
+  it('reads settings from the document and caches by version', () => {
+    const doc = fakeDocument();
+    const mirror = createSettingsMirror(doc);
+    expect(mirror.getSettings()).toEqual(DEFAULT_SETTINGS);
+    const custom = { ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, zoom: 2 } };
+    applySettingsToDocument(doc, custom);
+    expect(mirror.getSettings().framing.zoom).toBe(2);
+    const again = mirror.getSettings();
+    expect(again).toBe(mirror.getSettings()); // cached: same object
+    applySettingsToDocument(doc, { ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, zoom: 1.5 } });
+    expect(mirror.getSettings().framing.zoom).toBe(1.5);
+  });
+
+  it('falls back to defaults on bad JSON and clamps bad values', () => {
+    const doc = fakeDocument();
+    doc.documentElement.setAttribute('data-panoq-settings', '{not json');
+    doc.documentElement.setAttribute('data-panoq-settings-version', '1');
+    const mirror = createSettingsMirror(doc);
+    expect(mirror.getSettings()).toEqual(DEFAULT_SETTINGS);
+    doc.documentElement.setAttribute(
+      'data-panoq-settings',
+      JSON.stringify({ version: 1, framing: { zoom: 9, padding: -1 } }),
+    );
+    doc.documentElement.setAttribute('data-panoq-settings-version', '2');
+    const settings = mirror.getSettings();
+    expect(settings.framing.zoom).toBe(3);
+    expect(settings.framing.padding).toBe(0);
+  });
+
+  it('applySettingsToDocument bumps the version', () => {
+    const doc = fakeDocument();
+    applySettingsToDocument(doc, DEFAULT_SETTINGS);
+    expect(doc.attrs.get('data-panoq-settings-version')).toBe('1');
+    applySettingsToDocument(doc, DEFAULT_SETTINGS);
+    expect(doc.attrs.get('data-panoq-settings-version')).toBe('2');
   });
 });
