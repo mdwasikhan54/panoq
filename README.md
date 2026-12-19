@@ -6,7 +6,7 @@
 
 Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms so you stay perfectly framed — in Google Meet, Messenger, WhatsApp Web and any browser call. No hardware. No studio. Just your webcam.
 
-> **Latest release: v1.0.2** — the Chrome and Firefox ZIPs are in [GitHub Releases](https://github.com/mdwasikhan54/panoq/releases). The Android app is in progress — no APK released yet.
+> **Latest release: v1.0.3** — the Chrome and Firefox ZIPs are in [GitHub Releases](https://github.com/mdwasikhan54/panoq/releases). The Android app is in progress — no APK released yet.
 
 ## How it works
 
