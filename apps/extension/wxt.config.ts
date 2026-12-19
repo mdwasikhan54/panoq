@@ -12,6 +12,17 @@ const key = existsSync(keyPath)
   : undefined;
 
 export default defineConfig({
+  // Single React instance: pnpm installs react separately under
+  // apps/extension and packages/ui-web, so without dedupe Vite bundles
+  // TWO copies of React — react-dom sets the dispatcher on one copy while
+  // the ui-web components call hooks from the other, and every hook call
+  // throws "Cannot read properties of null (reading 'useId'/'useRef')".
+  // That is what left the popup (and options page) blank in v1.0.0.
+  vite: () => ({
+    resolve: {
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime'],
+    },
+  }),
   // MV3 everywhere: WXT defaults Firefox to MV2. The override is the
   // top-level manifestVersion option — a manifest_version inside the
   // manifest object is deleted by WXT with a warning.
