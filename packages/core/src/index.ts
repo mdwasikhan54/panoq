@@ -19,6 +19,7 @@ export * from './wave';
 export * from './snap-particles';
 export * from './snap-detector';
 export * from './background-plate';
+export * from './power';
 
 export const PANOQ_VERSION = '0.1.0';
 
