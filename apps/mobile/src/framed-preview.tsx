@@ -6,18 +6,20 @@
 // it never calls imported functions, so the 5-line crop math is inline
 // here (see crop-transform.ts, the tested twin of this math). Until the
 // first detection lands the target is null and the raw frame renders.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 import { Camera, useSkiaFrameProcessor, type CameraDevice } from 'react-native-vision-camera';
 import { useTensorflowModel } from 'react-native-fast-tflite';
 import { useResizePlugin } from 'vision-camera-resize-plugin';
-import { Skia } from '@shopify/react-native-skia';
+import { AlphaType, Canvas, ColorType, Picture, Skia, type SkImage, type SkPicture } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { photoFilename, uint8ToBase64 } from './capture';
 import { callHandsPlugin, parseGestureResults } from './hands-plugin';
 import { MobileGestures, spotlightTarget } from './gestures';
+import { SEGMENT_MASK_SIZE, callSegmentPlugin, parseSegmentMask } from './segment-plugin';
+import { MobileSnap } from './snap';
 import { MobileAudioMonitor, createExpoAvLevelSource } from './audio-monitor';
 import { ENHANCEMENT_ORDER, enhancementMatrix, nextPreset, type ColorMatrix } from './enhancement';
 import type { EnhancementPreset } from '@panoq/core';
@@ -28,8 +30,12 @@ import {
   DEFAULT_SETTINGS,
   LookAwayDetector,
   SHIELD_CARD,
+  buildSnapParticles,
+  snapParticleAlpha,
   toDetection,
+  updateSnapParticle,
   type FaceBox,
+  type SnapParticle,
 } from '@panoq/core';
 import {
   MODEL_INPUT_SIZE,
@@ -54,6 +60,13 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const [shield, setShield] = useState(false);
   const gesturesRef = useRef<MobileGestures | null>(null);
   const spotlightRef = useRef<NormalizedRect | null>(null);
+  const snapRequest = useSharedValue(false);
+  const plateRequest = useSharedValue(false);
+  const snapRef = useRef<MobileSnap | null>(null);
+  const [plateBase64, setPlateBase64] = useState<string | null>(null);
+  const [dissolve, setDissolve] = useState<{ particles: SnapParticle[]; startedAt: number } | null>(null);
+  const [snapPicture, setSnapPicture] = useState<SkPicture | null>(null);
+  const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
   const lookAwayRef = useRef<LookAwayDetector | null>(null);
   const monitorRef = useRef<MobileAudioMonitor | null>(null);
 
@@ -104,6 +117,12 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         if (!lookAwayRef.current) lookAwayRef.current = new LookAwayDetector();
         setBrb(lookAwayRef.current.update(boxes.length > 0, Date.now()) === 'away');
       }
+      if (DEFAULT_SETTINGS.features.snapVanish) {
+        if (!snapRef.current) snapRef.current = new MobileSnap();
+        if (snapRef.current.updatePresence(boxes.length > 0, Date.now())) {
+          plateRequest.value = true;
+        }
+      }
       // Spotlight replaces the face detections, exactly like the
       // extension: the framer centres on the fingertip with its normal
       // smoothing, and eases back to the face when the finger lowers.
@@ -141,8 +160,15 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
 
   /** Gesture results arrive from the worklet (raw plugin output). */
   const onGestures = useCallback((raw: unknown) => {
+    const results = parseGestureResults(raw);
     if (!gesturesRef.current) gesturesRef.current = new MobileGestures();
-    const events = gesturesRef.current.update(parseGestureResults(raw), Date.now());
+    const events = gesturesRef.current.update(results, Date.now());
+    if (DEFAULT_SETTINGS.features.snapVanish) {
+      if (!snapRef.current) snapRef.current = new MobileSnap();
+      if (snapRef.current.update(results, Date.now()) === 'triggered') {
+        snapRequest.value = true;
+      }
+    }
     if (events.thumbsUp && DEFAULT_SETTINGS.features.thumbsUp) {
       setReaction('👍');
       setTimeout(() => setReaction(null), 2500);
@@ -158,6 +184,34 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       DEFAULT_SETTINGS.features.spotlight && events.spotlight !== null && size !== null
         ? spotlightTarget(events.spotlight.x, events.spotlight.y, size.width, size.height)
         : null;
+  }, []);
+
+  /** The plate snapshot arrives from the worklet (PNG bytes). */
+  const onPlate = useCallback((bytes: Uint8Array) => {
+    setPlateBase64(uint8ToBase64(bytes));
+  }, []);
+
+  /** The snap data arrives from the worklet: the person mask + the
+   * frame colours at mask resolution. Builds the particles and starts
+   * the 1.2 s dissolve. */
+  const onSnapData = useCallback((maskRaw: unknown, pixels: Uint8Array) => {
+    const mask = parseSegmentMask(maskRaw);
+    const size = frameSizeRef.current;
+    if (mask === null || size === null) return;
+    const now = Date.now();
+    const particles = buildSnapParticles(
+      mask,
+      SEGMENT_MASK_SIZE,
+      SEGMENT_MASK_SIZE,
+      size.width,
+      size.height,
+      (mx, my) => {
+        const i = (my * SEGMENT_MASK_SIZE + mx) * 4;
+        return [pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0];
+      },
+      now,
+    );
+    setDissolve({ particles, startedAt: now });
   }, []);
 
   /** Save one framed PNG to the gallery. Bytes arrive from the worklet. */
@@ -219,6 +273,50 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       if (frameCount.value % 6 === 0) {
         const raw = callHandsPlugin(frame);
         if (raw != null) runOnJS(onGestures)(raw);
+      }
+      // Plate: the room is empty, so this frame IS the background.
+      if (plateRequest.value) {
+        plateRequest.value = false;
+        const plateImage = frame.__skImage;
+        if (plateImage) {
+          const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
+          if (surface) {
+            const canvas = surface.getCanvas();
+            canvas.drawImage(plateImage, 0, 0);
+            const snapshot = surface.makeImageSnapshot();
+            if (snapshot) {
+              const bytes = snapshot.encodeToBytes();
+              if (bytes) runOnJS(onPlate)(bytes);
+            }
+          }
+        }
+      }
+      // Snap: segment the person and sample the frame colours at mask
+      // resolution, in one pass, then hand both to JS.
+      if (snapRequest.value) {
+        snapRequest.value = false;
+        const maskRaw = callSegmentPlugin(frame);
+        const snapImage = frame.__skImage;
+        if (snapImage && maskRaw != null) {
+          const surface = Skia.Surface.MakeOffscreen(SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
+          if (surface) {
+            const canvas = surface.getCanvas();
+            const paint = Skia.Paint();
+            const src = Skia.XYWHRect(0, 0, frame.width, frame.height);
+            const dst = Skia.XYWHRect(0, 0, SEGMENT_MASK_SIZE, SEGMENT_MASK_SIZE);
+            canvas.drawImageRect(snapImage, src, dst, paint);
+            const snapshot = surface.makeImageSnapshot();
+            if (snapshot) {
+              const pixels = snapshot.readPixels(0, 0, {
+                width: SEGMENT_MASK_SIZE,
+                height: SEGMENT_MASK_SIZE,
+                colorType: ColorType.RGBA_8888,
+                alphaType: AlphaType.Unpremul,
+              });
+              if (pixels instanceof Uint8Array) runOnJS(onSnapData)(maskRaw, pixels);
+            }
+          }
+        }
       }
       // Photo: render this frame (with the same crop as the preview)
       // to an offscreen surface, encode it as PNG and hand the bytes
@@ -282,11 +380,46 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         frame.render(paint);
       }
     },
-    [model, onFrameBytes, onGestures, onPhoto, resize],
+    [model, onFrameBytes, onGestures, onPhoto, onPlate, onSnapData, resize],
   );
 
+  // The dissolve: rebuild the Skia picture every frame for 1.2 s.
+  const plateImage = useMemo(
+    () =>
+      plateBase64 ? Skia.Image.MakeImageFromEncoded(Skia.Data.fromBase64(plateBase64)) : null,
+    [plateBase64],
+  );
+  useEffect(() => {
+    if (dissolve === null) {
+      setSnapPicture(null);
+      return;
+    }
+    const size = frameSizeRef.current;
+    const view = viewSize;
+    if (size === null || view === null) {
+      setDissolve(null);
+      return;
+    }
+    const { particles, startedAt } = dissolve;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (now - startedAt >= 1200) {
+        clearInterval(timer);
+        setDissolve(null);
+        setSnapPicture(null);
+        return;
+      }
+      for (const p of particles) updateSnapParticle(p, 16);
+      setSnapPicture(buildDissolvePicture(particles, plateImage, size, view, now));
+    }, 16);
+    return () => clearInterval(timer);
+  }, [dissolve, plateImage, viewSize]);
+
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => setViewSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
       <Camera
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
@@ -319,6 +452,11 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
           <Text style={styles.reactionText}>{reaction}</Text>
         </View>
       )}
+      {snapPicture !== null && (
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Picture picture={snapPicture} />
+        </Canvas>
+      )}
       <View style={styles.captureBar}>
         <TouchableOpacity
           style={styles.captureButton}
@@ -347,6 +485,44 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       </View>
     </View>
   );
+}
+
+/**
+ * One frame of the dissolve: the plate (or near-black when there is
+ * no plate yet) with the particles rising and fading over it. The
+ * particles live in frame-pixel coordinates; the overlay maps them
+ * onto the view with the same cover-fit as the preview.
+ */
+function buildDissolvePicture(
+  particles: SnapParticle[],
+  plateImage: SkImage | null,
+  frameSize: { width: number; height: number },
+  viewSize: { width: number; height: number },
+  now: number,
+): SkPicture {
+  const scale = Math.max(viewSize.width / frameSize.width, viewSize.height / frameSize.height);
+  const ox = (viewSize.width - frameSize.width * scale) / 2;
+  const oy = (viewSize.height - frameSize.height * scale) / 2;
+  const recorder = Skia.PictureRecorder();
+  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, viewSize.width, viewSize.height));
+  if (plateImage !== null) {
+    const src = Skia.XYWHRect(0, 0, plateImage.width(), plateImage.height());
+    const dst = Skia.XYWHRect(ox, oy, frameSize.width * scale, frameSize.height * scale);
+    canvas.drawImageRect(plateImage, src, dst, Skia.Paint());
+  } else {
+    const bg = Skia.Paint();
+    bg.setColor(Skia.Color('#0A0A0A'));
+    canvas.drawRect(Skia.XYWHRect(0, 0, viewSize.width, viewSize.height), bg);
+  }
+  const paint = Skia.Paint();
+  for (const p of particles) {
+    const alpha = snapParticleAlpha(p, now);
+    if (alpha <= 0) continue;
+    paint.setColor(Skia.Color(p.color));
+    paint.setAlphaf(alpha);
+    canvas.drawCircle(ox + p.x * scale, oy + p.y * scale, Math.max(1, p.size * scale), paint);
+  }
+  return recorder.finishRecordingAsPicture();
 }
 
 const styles = StyleSheet.create({
