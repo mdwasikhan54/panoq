@@ -5,7 +5,7 @@
 // init still resolves and detect returns [] (the AutoFramer then shows
 // the full frame). The boxes carry no keypoints yet: the spike protocol
 // is boxes-only; keypoints land with the gesture work if needed.
-import { VisionClient, toDetection, type Detection, type FaceBox, type GestureResult, type HostMessage, type Tracker, type VisionTransport } from '@panoq/core';
+import { VisionClient, toDetection, type Detection, type FaceBox, type GestureResult, type HostMessage, type Tracker, type TrackerStatus, type VisionTransport } from '@panoq/core';
 
 export interface TrackerWebTransport extends VisionTransport {
   dispose?: () => void;
@@ -55,32 +55,57 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
   private transport: TrackerWebTransport | null = null;
   private ready = false;
   private readyWaiters: Array<() => void> = [];
+  private lastError: string | null = null;
+  private detects = 0;
+  private detectTimeouts = 0;
 
   constructor(private deps: TrackerWebDeps) {}
 
   async init(): Promise<void> {
     if (this.client) return;
-    this.transport = this.deps.createTransport();
-    this.transport.addListener((msg) => {
-      if (msg.type === 'panoq-host-ready') {
-        this.ready = true;
-        this.readyWaiters.splice(0).forEach((fn) => fn());
-      }
-    });
-    this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
-    await new Promise<void>((resolve) => {
-      if (this.ready) return resolve();
-      const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 2000);
-      this.readyWaiters.push(() => {
-        clearTimeout(timer);
-        resolve();
+    // The host (iframe + worker + wasm + model) can be slow on first
+    // load; if it never answers, retry twice with a fresh iframe
+    // instead of failing silently forever with detect returning [].
+    for (let attempt = 0; attempt < 3; attempt++) {
+      this.transport?.dispose?.();
+      this.transport = this.deps.createTransport();
+      this.transport.addListener((msg) => {
+        if (msg.type === 'panoq-host-ready') {
+          this.ready = true;
+          this.readyWaiters.splice(0).forEach((fn) => fn());
+        } else if (msg.type === 'panoq-host-error') {
+          this.lastError = msg.message ?? 'worker failed';
+        }
       });
-    });
+      this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
+      await new Promise<void>((resolve) => {
+        if (this.ready) return resolve();
+        const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 2000);
+        this.readyWaiters.push(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+      if (this.ready) return;
+    }
+  }
+
+  /** Live health for the popup diagnostics: host ready, last worker
+   *  error, and how many detects ran vs timed out. */
+  getStatus(): TrackerStatus {
+    return {
+      ready: this.ready,
+      lastError: this.lastError,
+      detects: this.detects,
+      detectTimeouts: this.detectTimeouts,
+    };
   }
 
   async detect(frame: ImageBitmap): Promise<Detection[]> {
     if (!this.client) return [];
+    this.detects++;
     const boxes: FaceBox[] | null = await this.client.detect(frame);
+    if (boxes === null) this.detectTimeouts++;
     return (boxes ?? []).map((box) => toDetection(box));
   }
 
