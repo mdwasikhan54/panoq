@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 — 2026-12-20
+
+A bug-fix release: no new features, only fixes found by testing v1.0.1 live on Meet.
+
+### Fixed
+
+- **Video looked posterised, like a cartoon.** The WebGL sharpen kernel's centre weight was 5 with 8 neighbours subtracted, so flat areas computed to −3c and clamped to black. The centre weight is now 9 (9c − 8c = c for a flat region), with a test locking the invariant.
+- **Face detection never ran at all.** The pipeline loop ran at 61 fps, but the tracker reported zero detects and no error: `createImageBitmap(video)` was rejecting silently on every call, and the failure was swallowed. Detection now falls back to drawing the video onto a 2D canvas and bitmapping that, and bitmap failures are counted in the diagnostics so a dead frame source is visible instead of silent.
+
 ## 1.0.1 — 2026-12-19
 
 A bug-fix release: no new features, only fixes found by testing v1.0.0 and by the external code reviews.
