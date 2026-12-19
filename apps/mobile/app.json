@@ -2,7 +2,7 @@
   "expo": {
     "name": "Panoq",
     "slug": "panoq",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "android": {
       "package": "tech.panoq.app",
       "versionCode": 1,
