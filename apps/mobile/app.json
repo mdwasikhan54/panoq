@@ -4,7 +4,12 @@
     "slug": "panoq",
     "version": "0.1.0",
     "android": {
-      "package": "tech.panoq.app"
+      "package": "tech.panoq.app",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO"
+      ]
     },
     "updates": {
       "enabled": false
