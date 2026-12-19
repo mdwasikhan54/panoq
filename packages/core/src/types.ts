@@ -102,14 +102,46 @@ function clamp(value: number, min: number, max: number): number {
 /** Merge a partial settings object over the defaults, clamping every
  *  numeric range so a bad stored value can never break framing. */
 export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSettings {
-  const framing = { ...DEFAULT_SETTINGS.framing, ...(partial.framing ?? {}) };
-  const features = { ...DEFAULT_SETTINGS.features, ...(partial.features ?? {}) };
+  // A hostile caller (or a bad JSON parse) can hand null, an array,
+  // or wrong-typed sections — partial.framing used to throw on null.
+  if (partial === null || typeof partial !== 'object' || Array.isArray(partial)) {
+    return {
+      ...DEFAULT_SETTINGS,
+      framing: { ...DEFAULT_SETTINGS.framing },
+      features: { ...DEFAULT_SETTINGS.features },
+      sites: {},
+    };
+  }
+  const isPlain = (v: unknown): v is Record<string, unknown> =>
+    v !== null && typeof v === 'object' && !Array.isArray(v);
+  const rawFraming: Record<string, unknown> = isPlain(partial.framing) ? partial.framing : {};
+  const rawFeatures: Record<string, unknown> = isPlain(partial.features) ? partial.features : {};
+  // A non-boolean enabled / feature flag used to pass through verbatim
+  // ('yes', 1) — coerce every flag to a real boolean.
+  const framing = {
+    ...DEFAULT_SETTINGS.framing,
+    ...rawFraming,
+    enabled: typeof rawFraming.enabled === 'boolean' ? rawFraming.enabled : DEFAULT_SETTINGS.framing.enabled,
+  };
+  const features: typeof DEFAULT_SETTINGS.features = {
+    ...DEFAULT_SETTINGS.features,
+    ...Object.fromEntries(
+      Object.keys(DEFAULT_SETTINGS.features).map((k) => [
+        k,
+        typeof rawFeatures[k] === 'boolean'
+          ? rawFeatures[k]
+          : DEFAULT_SETTINGS.features[k as keyof typeof DEFAULT_SETTINGS.features],
+      ]),
+    ),
+  };
+  const num = (v: unknown, fallback: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? v : fallback;
   return {
     framing: {
       enabled: framing.enabled,
-      padding: clamp(framing.padding, 0, 1),
-      zoom: clamp(framing.zoom, 1, 3),
-      smoothing: clamp(framing.smoothing, 0, 0.95),
+      padding: clamp(num(framing.padding, DEFAULT_SETTINGS.framing.padding), 0, 1),
+      zoom: clamp(num(framing.zoom, DEFAULT_SETTINGS.framing.zoom), 1, 3),
+      smoothing: clamp(num(framing.smoothing, DEFAULT_SETTINGS.framing.smoothing), 0, 0.95),
     },
     enhancement: ['off', 'auto', 'low-light', 'crisp'].includes(partial.enhancement ?? '')
       ? (partial.enhancement as EnhancementPreset)
