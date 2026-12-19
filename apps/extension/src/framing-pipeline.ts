@@ -32,6 +32,7 @@ import { analyzeFrame, enhancementForFrame, smoothEnhancement } from './frame-an
 import { renderCard } from './card-renderer';
 import { spotlightDetection } from './spotlight';
 import { SnapRenderer } from './snap-renderer';
+import { BackgroundEffectRenderer } from './background-effect';
 import { ReactionOverlay, renderReaction } from './reactions';
 import {
   degradationFor,
@@ -82,6 +83,10 @@ export class FramingPipeline {
   private snapStarting = false;
   private plate = new BackgroundPlate();
   private plateCanvas: HTMLCanvasElement | null = null;
+  private bgMask: { mask: Float32Array; width: number; height: number } | null = null;
+  private lastBgSegment = 0;
+  private bgSegmenting = false;
+  private bgRenderer: BackgroundEffectRenderer | null = null;
   private photoPending: ((url: string | null) => void) | null = null;
   private photoTimer: ReturnType<typeof setTimeout> | null = null;
   private reaction = new ReactionOverlay();
@@ -438,21 +443,90 @@ export class FramingPipeline {
       this.capturePending();
       return;
     }
+    // Background effect: re-segment twice a second while it is on.
+    if (
+      settings.backgroundEffect !== 'off' &&
+      !this.snapActive &&
+      this.deps.tracker.segment &&
+      now - this.lastBgSegment >= 500
+    ) {
+      void this.segmentBackground(now);
+    }
+    const source = this.renderBackground(video, fw, fh, settings);
     if (this.compositor) {
       if (canvas.width !== size.width || canvas.height !== size.height) {
         this.compositor.setOutputSize(size.width, size.height);
       }
       // A false return skips this frame; the next frame retries.
       const drawStart = performance.now();
-      this.compositor.draw(video, target, fw, fh, this.enhancement, this.deps.getWipe?.() ?? -1);
+      this.compositor.draw(source, target, fw, fh, this.enhancement, this.deps.getWipe?.() ?? -1);
       this.benchmark.recordDraw(performance.now() - drawStart);
     } else {
-      this.draw2D(video, target, size);
+      this.draw2D(source, target, size);
     }
     this.drawReaction(now);
     this.drawSnap(now);
     this.capturePending();
   };
+
+  /** Segment the person for the background effect (twice a second
+   *  while it is on). Fail-open: a failed segment just leaves the
+   *  previous mask — or the raw video when there is none yet. */
+  private async segmentBackground(now: number): Promise<void> {
+    if (this.bgSegmenting) return;
+    const video = this.video;
+    const segment = this.deps.tracker.segment;
+    if (!video || !segment || video.videoWidth === 0) return;
+    this.bgSegmenting = true;
+    this.lastBgSegment = now;
+    try {
+      const bitmap = await createImageBitmap(video);
+      try {
+        const result = await segment.call(this.deps.tracker, bitmap);
+        if (!result) return;
+        this.bgMask = { mask: result.mask, width: result.width, height: result.height };
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // Fail-open: the video keeps playing, background unmasked.
+    } finally {
+      this.bgSegmenting = false;
+    }
+  }
+
+  /** The background-effect canvas for this frame, or the raw video
+   *  when the effect is off, has no mask yet, or a snap is running. */
+  private renderBackground(
+    video: HTMLVideoElement,
+    fw: number,
+    fh: number,
+    settings: PanoqSettings,
+  ): HTMLVideoElement | HTMLCanvasElement {
+    if (settings.backgroundEffect === 'off' || this.snapActive) return video;
+    if (!this.bgMask || !this.deps.tracker.segment) return video;
+    if (!this.bgRenderer) {
+      this.bgRenderer = new BackgroundEffectRenderer({
+        createCanvas: (w, h) => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          return c;
+        },
+      });
+    }
+    return (
+      this.bgRenderer.render(
+        video,
+        this.bgMask.mask,
+        this.bgMask.width,
+        this.bgMask.height,
+        settings.backgroundEffect,
+        fw,
+        fh,
+      ) ?? video
+    );
+  }
 
   /**
    * Start a snap vanish: segment the person, dissolve them into
