@@ -3,13 +3,14 @@
 // extension's own URLs (passed in the init message) so everything runs
 // fully offline. Any failure is reported, never thrown — the host and the
 // wrapper fail open to a full-frame view.
-import { FaceDetector, FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision';
+import { FaceDetector, FilesetResolver, GestureRecognizer, ImageSegmenter } from '@mediapipe/tasks-vision';
 
 interface InitMsg {
   type: 'panoq-init';
   wasmBaseUrl: string;
   modelPath: string;
   gestureModelPath: string;
+  segmentModelPath: string;
 }
 
 interface DetectMsg {
@@ -24,9 +25,15 @@ interface GestureMsg {
   bitmap: ImageBitmap;
 }
 
+interface SegmentMsg {
+  type: 'panoq-segment';
+  id: number;
+  bitmap: ImageBitmap;
+}
+
 interface WorkerScope {
   postMessage: (msg: unknown, transfer?: Transferable[]) => void;
-  onmessage: ((ev: MessageEvent<InitMsg | DetectMsg | GestureMsg>) => void) | null;
+  onmessage: ((ev: MessageEvent<InitMsg | DetectMsg | GestureMsg | SegmentMsg>) => void) | null;
 }
 
 const scope = self as unknown as WorkerScope;
@@ -35,6 +42,9 @@ let vision: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = 
 let gestureModelPath = '';
 let recognizer: GestureRecognizer | null = null;
 let recognizerLoading: Promise<GestureRecognizer | null> | null = null;
+let segmentModelPath = '';
+let segmenter: ImageSegmenter | null = null;
+let segmenterLoading: Promise<ImageSegmenter | null> | null = null;
 
 /** Lazily create the recognizer on first use — hand features are off
  *  by default for most users, so the 8 MB model never loads for them. */
@@ -61,12 +71,38 @@ async function getRecognizer(): Promise<GestureRecognizer | null> {
   return recognizerLoading;
 }
 
-scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg | GestureMsg>) => {
+/**
+ * Lazily create the segmenter on first use — snap vanish is a fun
+ * feature, so the 250 KB model never loads for users who never snap.
+ */
+async function getSegmenter(): Promise<ImageSegmenter | null> {
+  if (segmenter) return segmenter;
+  if (!segmenterLoading) {
+    segmenterLoading = (async () => {
+      try {
+        if (!vision || !segmentModelPath) return null;
+        segmenter = await ImageSegmenter.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: segmentModelPath, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          outputCategoryMask: false,
+          outputConfidenceMasks: true,
+        });
+        return segmenter;
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return segmenterLoading;
+}
+
+scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg | GestureMsg | SegmentMsg>) => {
   const msg = ev.data;
   if (msg.type === 'panoq-init') {
     try {
       vision = await FilesetResolver.forVisionTasks(msg.wasmBaseUrl);
       gestureModelPath = msg.gestureModelPath;
+      segmentModelPath = msg.segmentModelPath;
       detector = await FaceDetector.createFromOptions(vision, {
         baseOptions: { modelAssetPath: msg.modelPath, delegate: 'GPU' },
         runningMode: 'VIDEO',
@@ -120,6 +156,29 @@ scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg | GestureMsg>) => 
       scope.postMessage({ type: 'panoq-gesture-result', id: msg.id, gestures });
     } catch (err) {
       scope.postMessage({ type: 'panoq-gesture-error', id: msg.id, message: String(err) });
+    }
+    return;
+  }
+  if (msg.type === 'panoq-segment') {
+    const seg = await getSegmenter();
+    if (!seg) {
+      scope.postMessage({ type: 'panoq-segment-error', id: msg.id, message: 'segmenter not ready' });
+      return;
+    }
+    try {
+      const result = seg.segmentForVideo(msg.bitmap, performance.now());
+      const mask = result.confidenceMasks?.[0];
+      if (!mask) {
+        scope.postMessage({ type: 'panoq-segment-error', id: msg.id, message: 'no confidence mask' });
+        return;
+      }
+      const data = mask.getAsFloat32Array();
+      scope.postMessage(
+        { type: 'panoq-segment-result', id: msg.id, mask: data, width: mask.width, height: mask.height },
+        [data.buffer],
+      );
+    } catch (err) {
+      scope.postMessage({ type: 'panoq-segment-error', id: msg.id, message: String(err) });
     }
   }
 };
