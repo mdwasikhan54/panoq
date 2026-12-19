@@ -57,6 +57,9 @@ importers:
       '@panoq/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@shopify/react-native-skia':
+        specifier: 1.5.10
+        version: 1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
       expo:
         specifier: ~52.0.0
         version: 52.0.49(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(graphql@16.15.0)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
@@ -77,10 +80,13 @@ importers:
         version: 3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
       react-native-vision-camera:
         specifier: ^4.6.4
-        version: 4.7.3(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-worklets-core@1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
+        version: 4.7.3(@shopify/react-native-skia@1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-worklets-core@1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
       react-native-worklets-core:
         specifier: ~1.3.3
         version: 1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
+      vision-camera-resize-plugin:
+        specifier: ^3.0.0
+        version: 3.2.0(mlbk6ixhojfdwnbg4amnpn7anm)
     devDependencies:
       '@types/react':
         specifier: ^18.3.0
@@ -2146,6 +2152,19 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
+  '@shopify/react-native-skia@1.5.10':
+    resolution: {integrity: sha512-wjWE0eY6PJiWw1fIjh/XgpLGivnTNwASCDZCecpUMMNB3df2SaZUOSO1k1jBFzQ/2GXbf95CSd8DAA9caSl5nA==}
+    hasBin: true
+    peerDependencies:
+      react: '>=18.0'
+      react-native: '>=0.64'
+      react-native-reanimated: '>=2.0.0'
+    peerDependenciesMeta:
+      react-native:
+        optional: true
+      react-native-reanimated:
+        optional: true
+
   '@sinclair/typebox@0.27.12':
     resolution: {integrity: sha512-hhyNJ+nbR6ZR7pToHvllEFun9TL0sbL+tk/ON75lo+Xas054uez98qRbsuNt7MBCyZKK4+8Yli/OAGZhmfBZ/g==}
 
@@ -2442,6 +2461,9 @@ packages:
 
   '@webext-core/match-patterns@1.1.0':
     resolution: {integrity: sha512-vebVVbcOyva4jyvljIzRJwjFi/OKMLr96LIIxiPeXfA38gE4Z3+H6Y9DwRmn7pWErJGNNHU6XOhOb5ZwicGs7Q==}
+
+  '@webgpu/types@0.1.21':
+    resolution: {integrity: sha512-pUrWq3V5PiSGFLeLxoGqReTZmiiXwY3jRkIG5sLLKjyqNxrwm/04b4nw7LSmGWJcKk59XOM/YRTUwOzo4MMlow==}
 
   '@wxt-dev/browser@0.2.9':
     resolution: {integrity: sha512-I//1sxt6sSd2Ouj48Q7NfXvGFEKbQAL0wf4I/7sxduMx6S0i5xhJqDUkPCCUj42QnnbTpzybI0TA6OIz9NfMgA==}
@@ -2846,6 +2868,9 @@ packages:
 
   caniuse-lite@1.0.30001835:
     resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
+
+  canvaskit-wasm@0.39.1:
+    resolution: {integrity: sha512-Gy3lCmhUdKq+8bvDrs9t8+qf7RvcjuQn+we7vTVVyqgOVO1UVfHpsnBxkTZw+R4ApEJ3D5fKySl9TU11hmjl/A==}
 
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
@@ -5648,6 +5673,12 @@ packages:
       '@types/react':
         optional: true
 
+  react-reconciler@0.27.0:
+    resolution: {integrity: sha512-HmMDKciQjYmBRGuuhIaKA1ba/7a+UsM5FzOZsMO2JYHt9Jh8reCb7j1eDC95NOyUlKM9KRyvdx0flBuDvYSBoA==}
+    engines: {node: '>=0.10.0'}
+    peerDependencies:
+      react: ^18.0.0
+
   react-refresh@0.14.2:
     resolution: {integrity: sha512-jCvmsr+1IUSMUyzOkRcvnVbX3ZYC6g9TDrDbFuFmRDq7PD4yaGbLKNQL6k2jnArV8hjYxh7hVhAZB6s9HDGpZA==}
     engines: {node: '>=0.10.0'}
@@ -5887,6 +5918,9 @@ packages:
   sax@2.0.0:
     resolution: {integrity: sha512-/uNnF3CshqWeVUk22AKAqN8GSYZL0zUX8dO1IB3GaR+cBHQjCMf41GoQWXX0HIKvUK4AxLhcsY6EYxOVxSzIfg==}
     engines: {node: '>=22'}
+
+  scheduler@0.21.0:
+    resolution: {integrity: sha512-1r87x5fz9MXqswA2ERLo0EbOAU74DpIUO090gIasYTqlVoJeMcl+Z1Rg7WHz+qtPujhS/hGIt9kxZOYBV3faRQ==}
 
   scheduler@0.23.2:
     resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
@@ -6650,6 +6684,15 @@ packages:
 
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+
+  vision-camera-resize-plugin@3.2.0:
+    resolution: {integrity: sha512-OR/rU6cwnSoFs3zN8EtAiomwtoXBzQsGnQxfUY5wfQ9WcssLY+Hrcdp/pr2qY3fsHokKtYZHeF43eXNaMyBi6g==}
+    engines: {node: '>= 18.0.0'}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-vision-camera: '>=4.0.1'
+      react-native-worklets-core: '>=1.2.0'
 
   vite-node@2.1.9:
     resolution: {integrity: sha512-AM9aQ/IPrW/6ENLQg3AGY4K1N2TGZdR5e4gu/MmmR2xR3Ll1+dib+nook92g4TV3PXVyeyxdWwtaCAiUL0hMxA==}
@@ -9393,6 +9436,15 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
+  '@shopify/react-native-skia@1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      canvaskit-wasm: 0.39.1
+      react: 18.3.1
+      react-reconciler: 0.27.0(react@18.3.1)
+    optionalDependencies:
+      react-native: 0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1)
+      react-native-reanimated: 3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
+
   '@sinclair/typebox@0.27.12': {}
 
   '@sindresorhus/merge-streams@2.3.0': {}
@@ -9685,6 +9737,8 @@ snapshots:
       is-potential-custom-element-name: 1.0.1
 
   '@webext-core/match-patterns@1.1.0': {}
+
+  '@webgpu/types@0.1.21': {}
 
   '@wxt-dev/browser@0.2.9':
     dependencies:
@@ -10212,6 +10266,10 @@ snapshots:
   camelcase@8.0.0: {}
 
   caniuse-lite@1.0.30001835: {}
+
+  canvaskit-wasm@0.39.1:
+    dependencies:
+      '@webgpu/types': 0.1.21
 
   ccount@2.0.1: {}
 
@@ -13553,11 +13611,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  react-native-vision-camera@4.7.3(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-worklets-core@1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1):
+  react-native-vision-camera@4.7.3(@shopify/react-native-skia@1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-worklets-core@1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1):
     dependencies:
       react: 18.3.1
       react-native: 0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1)
     optionalDependencies:
+      '@shopify/react-native-skia': 1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
       react-native-reanimated: 3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
       react-native-worklets-core: 1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
 
@@ -13618,6 +13677,12 @@ snapshots:
       - encoding
       - supports-color
       - utf-8-validate
+
+  react-reconciler@0.27.0(react@18.3.1):
+    dependencies:
+      loose-envify: 1.4.0
+      react: 18.3.1
+      scheduler: 0.21.0
 
   react-refresh@0.14.2: {}
 
@@ -13965,6 +14030,10 @@ snapshots:
   sax@1.6.1: {}
 
   sax@2.0.0: {}
+
+  scheduler@0.21.0:
+    dependencies:
+      loose-envify: 1.4.0
 
   scheduler@0.23.2:
     dependencies:
@@ -14659,6 +14728,13 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
+
+  vision-camera-resize-plugin@3.2.0(mlbk6ixhojfdwnbg4amnpn7anm):
+    dependencies:
+      react: 18.3.1
+      react-native: 0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1)
+      react-native-vision-camera: 4.7.3(@shopify/react-native-skia@1.5.10(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-reanimated@3.16.7(@babel/core@7.29.20)(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native-worklets-core@1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1))(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
+      react-native-worklets-core: 1.3.3(react-native@0.76.0(@babel/core@7.29.20)(@babel/preset-env@7.29.20(@babel/core@7.29.20))(@types/react@18.3.33)(react@18.3.1))(react@18.3.1)
 
   vite-node@2.1.9(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4):
     dependencies:
