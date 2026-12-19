@@ -7,17 +7,33 @@ import {
   DEFAULT_ENHANCEMENT,
   FRAGMENT_SHADER,
   isWebGL2Supported,
+  OVERLAY_QUAD,
 } from './webgl-compositor';
 
 describe('computeUVRect', () => {
   it('maps the full frame to the whole texture', () => {
-    expect(computeUVRect({ x: 0, y: 0, width: 1920, height: 1080 }, 1920, 1080)).toEqual([0, 0, 1, 1]);
+    // v=0 is the source TOP row, so the full frame is v 1..0 (bottom..top).
+    expect(computeUVRect({ x: 0, y: 0, width: 1920, height: 1080 }, 1920, 1080)).toEqual([0, 1, 1, 0]);
   });
 
   it('flips V for a crop rect', () => {
     // Crop: x 480..1440, y 270..810 in a 1920x1080 frame.
-    // u: 0.25..0.75. v: bottom edge y=810 -> 1-810/1080=0.25; top edge y=270 -> 1-270/1080=0.75.
-    expect(computeUVRect({ x: 480, y: 270, width: 960, height: 540 }, 1920, 1080)).toEqual([0.25, 0.25, 0.75, 0.75]);
+    // u: 0.25..0.75. v: bottom edge y=810 -> 810/1080=0.75; top edge y=270 -> 270/1080=0.25.
+    expect(computeUVRect({ x: 480, y: 270, width: 960, height: 540 }, 1920, 1080)).toEqual([0.25, 0.75, 0.75, 0.25]);
+  });
+});
+
+describe('OVERLAY_QUAD', () => {
+  it('samples v=1 at the viewport bottom and v=0 at the top', () => {
+    // (x, y, u, v) per corner. The source top row is v=0, so it must land
+    // on the viewport top (y=1), never the bottom — otherwise every overlay
+    // (cards, reactions, snap particles) renders upside down.
+    expect(Array.from(OVERLAY_QUAD)).toEqual([
+      -1, -1, 0, 1,
+      1, -1, 1, 1,
+      -1, 1, 0, 0,
+      1, 1, 1, 0,
+    ]);
   });
 });
 
