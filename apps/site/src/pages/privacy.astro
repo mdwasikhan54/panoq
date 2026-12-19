@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Privacy policy — Panoq">
+  <h1>Privacy policy</h1>
+  <p><strong>Panoq collects nothing.</strong> There is no backend, no account, no analytics and no telemetry. Your video never leaves your device — face tracking, enhancement and effects all run locally, on your machine or your phone.</p>
+  <h2>What the extension asks for</h2>
+  <ul>
+    <li><strong>Storage</strong> — your settings, on your device only.</li>
+    <li><strong>Host access</strong> — so the camera wrap can run on video-call sites. It reads nothing from those pages except the camera stream.</li>
+  </ul>
+  <h2>What the Android app asks for</h2>
+  <ul>
+    <li><strong>Camera</strong> — the video feed it frames.</li>
+    <li><strong>Microphone</strong> — only as a level meter for the double-clap toggle. It never records or saves audio.</li>
+  </ul>
+  <h2>Models and updates</h2>
+  <p>The face, hand and segmentation models are bundled with the download (or fetched once from GitHub Releases at install). The extension checks GitHub Releases for new versions when you ask it to — it never phones home on its own.</p>
+  <h2>Contact</h2>
+  <p>Questions or a privacy concern: open an issue on <a href="https://github.com/mdwasikhan54/panoq">GitHub</a>.</p>
+  <p><a href="/">← Back to Panoq</a></p>
+</Base>
+
+<style>
+  h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  h2 { font: 700 22px/1.2 "DotGothic16", monospace; margin: 32px 0 12px; }
+  ul { line-height: 2; }
+</style>
