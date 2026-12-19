@@ -92,7 +92,10 @@ export default defineContentScript({
       try {
         const tracker = new TrackerWeb({
           createTransport: () =>
-            createIframeTransport(chrome.runtime.getURL('inference-host.html')),
+            createIframeTransport(
+              chrome.runtime.getURL('inference-host.html') +
+                `?origin=${encodeURIComponent(location.origin)}`,
+            ),
         });
         const pipeline = new FramingPipeline({
           tracker,
