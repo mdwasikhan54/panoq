@@ -71,3 +71,19 @@ describe('Tracker', () => {
     fake.dispose();
   });
 });
+
+describe('validateSettings sites', () => {
+  it('defaults to an empty site map', () => {
+    expect(validateSettings().sites).toEqual({});
+    expect(DEFAULT_SETTINGS.sites).toEqual({});
+  });
+
+  it('keeps boolean overrides and drops anything else', () => {
+    const out = validateSettings({ sites: { 'meet.google.com': false, 'zoom.us': true, bad: 'yes' as unknown as boolean } });
+    expect(out.sites).toEqual({ 'meet.google.com': false, 'zoom.us': true });
+  });
+
+  it('falls back to an empty map for a non-object', () => {
+    expect(validateSettings({ sites: 'nope' as unknown as Record<string, boolean> }).sites).toEqual({});
+  });
+});
