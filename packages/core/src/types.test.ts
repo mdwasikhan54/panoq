@@ -22,6 +22,11 @@ describe('validateSettings', () => {
     expect(validateSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('keeps a boolean lowPower and resets a non-boolean to off', () => {
+    expect(validateSettings({ lowPower: true }).lowPower).toBe(true);
+    expect(validateSettings({ lowPower: 'yes' as never }).lowPower).toBe(false);
+  });
+
   it('keeps a valid backgroundEffect and resets a bad one to off', () => {
     expect(validateSettings({ backgroundEffect: 'blur' }).backgroundEffect).toBe('blur');
     expect(validateSettings({ backgroundEffect: 'sparkle' as never }).backgroundEffect).toBe('off');
