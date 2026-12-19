@@ -1,25 +1,159 @@
 ---
 import Base from '../../layouts/Base.astro';
 ---
-<Base title="Docs — Panoq">
-  <h1>Docs</h1>
-  <ul>
-    <li><a href="/install/chrome/">Install on Chrome / Brave / Edge</a></li>
-    <li><a href="/install/firefox/">Install on Firefox</a></li>
-    <li><a href="/install/android/">Install on Android</a></li>
-    <li><a href="/#features">Features</a> — what Panoq does, with per-feature how-it-works</li>
-    <li><a href="/#use-cases">Use cases</a> — where it helps</li>
-    <li><a href="/#faq">FAQ</a></li>
-    <li><a href="/about/">About</a> — what Panoq is, who makes it</li>
-    <li><a href="/terms/">Terms of service</a></li>
-    <li><a href="/changelog/">Changelog</a> — what shipped, and what is next</li>
-    <li><a href="/privacy/">Privacy policy</a></li>
-    <li><a href="https://github.com/mdwasikhan54/panoq">GitHub repo</a> — source, issues, releases</li>
-  </ul>
-  <p>The README always carries the same install steps and feature list — it is rendered from these docs.</p>
+<Base title="Docs — Panoq" description="Panoq docs: getting started, install guides, features, keyboard shortcuts, troubleshooting and support.">
+  <div class="legal">
+    <h1>Docs</h1>
+    <p class="legal__meta">Everything you need to install Panoq, use it, and fix it when it misbehaves.</p>
+
+    <h2>Getting started</h2>
+    <p>Three steps, about two minutes. No account, no sign-up, no payment.</p>
+    <ol class="docs__steps">
+      <li><strong>Install the extension</strong> — download the ZIP from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a> and load it unpacked. Pick your browser below.</li>
+      <li><strong>Open any video call</strong> — join a call the way you always do and allow the camera as usual. Panoq wraps the browser's camera, so it works anywhere the webcam opens.</li>
+      <li><strong>It frames you</strong> — face tracking runs 10 times a second and the frame follows you. Tune zoom and smoothing from the popup, or leave it alone.</li>
+    </ol>
+
+    <h2>Install</h2>
+    <div class="docs__cards">
+      <article>
+        <h3>Chrome / Brave / Edge</h3>
+        <p>Download the Chrome ZIP, unzip it, turn on Developer mode at <code>chrome://extensions</code> and load it unpacked. Same extension ID on every reinstall.</p>
+        <a href="/install/chrome/">Full Chrome guide →</a>
+      </article>
+      <article>
+        <h3>Firefox</h3>
+        <p>Download the Firefox ZIP and load it as a temporary add-on — or install the signed release build permanently. Firefox 128 or newer is required.</p>
+        <a href="/install/firefox/">Full Firefox guide →</a>
+      </article>
+      <article>
+        <h3>Android</h3>
+        <p>The app is built; the APK follows the first real Android build. When it lands: download it, allow “Install unknown apps”, grant the camera.</p>
+        <a href="/install/android/">Android guide →</a>
+      </article>
+    </div>
+
+    <h2>Features</h2>
+    <p><strong>Auto-framing</strong> — face tracking with a smoothed crop, pan and zoom; multi-face framing when the room has company; lost-face grace, then a full-frame fallback. <strong>Enhancement</strong> — 1080p capture, 720p output, presets Off / Auto / Low-light / Crisp. <strong>Backgrounds</strong> — blur, dim, or replace with near-black.</p>
+    <ul>
+      <li><strong>Clap toggle</strong> — clap twice to switch the camera off, clap again to come back.</li>
+      <li><strong>Snap vanish</strong> — snap and dissolve out of frame in particles, then reappear.</li>
+      <li><strong>Wave to pan</strong> — wave to re-centre the frame on you.</li>
+      <li><strong>Thumbs-up</strong> — hold a thumbs-up and a reaction appears for 2.5 seconds.</li>
+      <li><strong>Look-away mute</strong> — turn away for 2 seconds and the call sees a “Be right back” card.</li>
+      <li><strong>Palm shield</strong> — hold your palm up and the video hides behind a shield card.</li>
+      <li><strong>Spotlight</strong> — point at something and the frame centres on your fingertip.</li>
+      <li><strong>Photo booth</strong> — capture a framed PNG of yourself from the call.</li>
+    </ul>
+    <p>Plus two safety nets: <strong>low-power mode</strong> (face-only, no hand gestures, output capped at 480p) and the <strong>panic key</strong> — one press, instantly raw camera.</p>
+
+    <h2>Keyboard shortcuts</h2>
+    <table class="docs__table">
+      <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>P</code></td><td><strong>Panic key</strong> — instantly switch to the raw camera, no processing. Press again to come back. Change it in All settings.</td></tr>
+      </tbody>
+    </table>
+    <p>Everything else lives in the popup: the Auto-framing toggle, the per-site toggle, zoom and smoothing sliders, enhancement presets, background effects, and the eight quick toggles.</p>
+
+    <h2>Troubleshooting</h2>
+    <div class="docs__fix">
+      <h3>The video shows raw — no framing, no gestures</h3>
+      <p>Check the popup: Auto-framing must be on, and “This site” must be on for the call's site. If the extension just loaded, grant it permission from the popup (“Allow on all sites”), then reload the call tab. On Firefox, version 128 or newer is required.</p>
+    </div>
+    <div class="docs__fix">
+      <h3>The “Be right back” card stays on even when I am back</h3>
+      <p>Known bug in v1.0.0: once the card showed, it could never clear on its own. Reload the call tab as a workaround — and update to v1.0.1, where the card clears the moment your face returns.</p>
+    </div>
+    <div class="docs__fix">
+      <h3>The popup opens as a black bar / blank</h3>
+      <p>The v1.0.0 release bundled two copies of React, which broke every popup control. Fixed in v1.0.1 — remove the old extension and load the latest ZIP from GitHub Releases.</p>
+    </div>
+    <div class="docs__fix">
+      <h3>Firefox: the camera wrap does not run</h3>
+      <p>The wrap needs Firefox 128 or newer — the MAIN world it relies on landed in Firefox 128. Update Firefox, reload the extension, and grant it host permission from the popup.</p>
+    </div>
+    <div class="docs__fix">
+      <h3>Developer mode is blocked on my laptop</h3>
+      <p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the signed release build installs permanently.</p>
+    </div>
+
+    <h2>Support</h2>
+    <p>Found a bug, or want something changed? Open an issue on <a href="https://github.com/mdwasikhan54/panoq/issues">GitHub</a> — bugs, questions and ideas all live there. Releases and download ZIPs are on <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a>; the <a href="/changelog/">changelog</a> lists what shipped and what is next.</p>
+    <p><a href="/">← Back to Panoq</a></p>
+  </div>
 </Base>
 
 <style>
-  h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
-  ul { line-height: 2; }
+  .docs__steps { list-style: none; padding: 0; margin: 20px 0; counter-reset: docstep; }
+  .docs__steps li {
+    counter-increment: docstep;
+    position: relative;
+    padding: 14px 16px 14px 56px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .docs__steps li::before {
+    content: counter(docstep);
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--onPrimary);
+    font: 700 14px/28px "DotGothic16", monospace;
+    text-align: center;
+  }
+  .docs__steps li strong { color: var(--text); }
+  .docs__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin: 16px 0 8px;
+  }
+  .docs__cards article {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 18px;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .docs__cards article:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+    box-shadow: 0 12px 32px rgba(255, 90, 31, 0.16);
+  }
+  .docs__cards h3 { margin: 0 0 8px; font-size: 17px; }
+  .docs__cards p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .docs__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 8px 0 12px;
+  }
+  .docs__table th, .docs__table td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--outline); vertical-align: top; }
+  .docs__table tbody tr:last-child th, .docs__table tbody tr:last-child td { border-bottom: 0; }
+  .docs__table th { color: var(--text); font-size: 14px; }
+  .docs__table td { color: var(--muted); }
+  .docs__table td:first-child { white-space: nowrap; }
+  .docs__fix {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-left: 3px solid var(--primary);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .docs__fix h3 { margin: 0 0 6px; font-size: 16px; }
+  .docs__fix p { margin: 0; color: var(--muted); font-size: 15px; }
 </style>
