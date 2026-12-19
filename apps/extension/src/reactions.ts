@@ -22,9 +22,12 @@ export class ReactionOverlay {
     this.shownAt = now;
   }
 
-  current(now: number): ReactionState | null {
+  /** Reduced motion: no scale-in, no fade-out — the reaction is
+   *  static at full size and opacity for the whole duration. */
+  current(now: number, reduceMotion = false): ReactionState | null {
     const t = now - this.shownAt;
     if (t < 0 || t >= REACTION_DURATION_MS) return null;
+    if (reduceMotion) return { emoji: this.emoji, scale: 1, opacity: 1 };
     const scale = t < SCALE_IN_MS ? 0.6 + 0.4 * (t / SCALE_IN_MS) : 1;
     const opacity = t > REACTION_DURATION_MS - FADE_OUT_MS ? 1 - (t - (REACTION_DURATION_MS - FADE_OUT_MS)) / FADE_OUT_MS : 1;
     return { emoji: this.emoji, scale, opacity };
