@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 — 2026-12-19
+
+A bug-fix release: no new features, only fixes found by testing v1.0.0 and by the external code reviews.
+
+### Fixed
+
+- **"Be right back" card over a live call.** The tracker failing (or still loading) used to read as "no face", so look-away mute put a BRB card over the call even with the face in frame. The tracker now reports failure as *unknown*, and look-away only runs after the tracker produces a real result.
+- **Tracker that failed to load never recovered.** Init now waits up to 15 s per attempt for the model to load, and a background watchdog retries a failed load every 10 s (up to 6 times).
+- **GPU memory leak.** MediaPipe masks and frame bitmaps are now released after every inference instead of accumulating for the whole call.
+- **Inference host channel.** The host only accepts messages from its parent page, and results are posted back to the call site's origin only.
+- **Gesture / segment models stayed dead after a failed load.** A failed lazy-model load now retries after a short cooldown instead of caching its failure forever.
+
 ## 1.0.0 — 2026-12-19
 
 The first release. Everything in one version: the browser
