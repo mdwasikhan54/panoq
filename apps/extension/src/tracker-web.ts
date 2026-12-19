@@ -5,7 +5,7 @@
 // init still resolves and detect returns [] (the AutoFramer then shows
 // the full frame). The boxes carry no keypoints yet: the spike protocol
 // is boxes-only; keypoints land with the gesture work if needed.
-import { VisionClient, toDetection, type Detection, type FaceBox, type HostMessage, type Tracker, type VisionTransport } from '@panoq/core';
+import { VisionClient, toDetection, type Detection, type FaceBox, type GestureResult, type HostMessage, type Tracker, type VisionTransport } from '@panoq/core';
 
 export interface TrackerWebTransport extends VisionTransport {
   dispose?: () => void;
@@ -82,6 +82,14 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
     if (!this.client) return [];
     const boxes: FaceBox[] | null = await this.client.detect(frame);
     return (boxes ?? []).map((box) => toDetection(box));
+  }
+
+  /** Recognise hand gestures on one frame. [] when the recognizer is
+   *  not loaded or the frame has no hands — fail-open, never throws. */
+  async detectGestures(frame: ImageBitmap): Promise<GestureResult[]> {
+    if (!this.client) return [];
+    const gestures = await this.client.detectGestures(frame);
+    return gestures ?? [];
   }
 
   dispose(): void {
