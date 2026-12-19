@@ -26,6 +26,21 @@ describe('AutoFramer', () => {
     expect(out.y).toBeCloseTo(260, 0);
   });
 
+  it('drops a NaN face and frames the valid one', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    const out = f.update([face(NaN, 340, 400, 400), face(760, 340, 400, 400)], 0);
+    expect(Number.isFinite(out.x)).toBe(true);
+    expect(out.width).toBeCloseTo(995.56, 0);
+  });
+
+  it('treats a frame of only NaN faces as lost face', () => {
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
+    f.update([face(760, 340, 400, 400)], 0);
+    const out = f.update([face(NaN, NaN, NaN, NaN)], 1);
+    // Lost-face grace holds the last rect (500 ms), so it is still framed.
+    expect(out.width).toBeCloseTo(995.56, 0);
+  });
+
   it('frames the union of two faces', () => {
     const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0 });
     const out = run(f, [face(200, 300, 200, 200), face(1200, 300, 200, 200)], 0, 1);
