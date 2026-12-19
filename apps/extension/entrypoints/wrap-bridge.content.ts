@@ -50,6 +50,16 @@ export default defineContentScript({
         window.dispatchEvent(new CustomEvent(PHOTO_EVENT));
         sendResponse({ ok: true });
       }
+      // Diagnostics: the popup asks for the MAIN-world pipeline's
+      // live health (published on <html data-panoq-diag>) plus the
+      // wrapper markers, so a dead tracker is visible without DevTools.
+      if (msg && typeof msg === 'object' && (msg as { type?: string }).type === 'panoq-diag') {
+        sendResponse({
+          diag: document.documentElement.dataset.panoqDiag ?? null,
+          wrapped: document.documentElement.dataset.panoqWrapped ?? null,
+          mainMissing: document.documentElement.dataset.panoqMainMissing ?? null,
+        });
+      }
       return false;
     });
     chrome.storage.onChanged.addListener((changes, area) => {
