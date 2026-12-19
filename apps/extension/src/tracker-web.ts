@@ -1,0 +1,93 @@
+// TrackerWeb: the core Tracker<ImageBitmap> adapter for the extension.
+// It talks to the inference-host iframe (spike commit 3) through the
+// core VisionClient: one frame in as a transferable ImageBitmap, face
+// boxes back. Fail-open everywhere — if the host never becomes ready,
+// init still resolves and detect returns [] (the AutoFramer then shows
+// the full frame). The boxes carry no keypoints yet: the spike protocol
+// is boxes-only; keypoints land with the gesture work if needed.
+import { VisionClient, toDetection, type Detection, type FaceBox, type HostMessage, type Tracker, type VisionTransport } from '@panoq/core';
+
+export interface TrackerWebTransport extends VisionTransport {
+  dispose?: () => void;
+}
+
+export interface TrackerWebDeps {
+  /** Creates the iframe host channel (injectable for tests). */
+  createTransport: () => TrackerWebTransport;
+  /** Per-detect timeout (default 500 ms, from the VisionClient). */
+  timeoutMs?: number;
+  /** How long init waits for host-ready before proceeding anyway. */
+  readyTimeoutMs?: number;
+}
+
+/** Build the real iframe channel for the inference host. Thin wiring:
+ *  an invisible iframe + window message routing. Not unit-tested
+ *  (needs a DOM); the adapter above it is. */
+export function createIframeTransport(iframeUrl: string, doc: Document = document): TrackerWebTransport {
+  const iframe = doc.createElement('iframe');
+  iframe.src = iframeUrl;
+  iframe.style.display = 'none';
+  doc.documentElement.appendChild(iframe);
+  const listeners: Array<(msg: HostMessage) => void> = [];
+  const onMessage = (ev: MessageEvent) => {
+    if (ev.source !== iframe.contentWindow) return;
+    const msg = ev.data as HostMessage;
+    if (msg && typeof msg.type === 'string') listeners.forEach((fn) => fn(msg));
+  };
+  doc.defaultView?.addEventListener('message', onMessage);
+  return {
+    postMessage: (msg, transfer) => {
+      iframe.contentWindow?.postMessage(msg, '*', transfer);
+    },
+    addListener: (fn) => {
+      listeners.push(fn);
+    },
+    dispose: () => {
+      doc.defaultView?.removeEventListener('message', onMessage);
+      iframe.remove();
+    },
+  };
+}
+
+export class TrackerWeb implements Tracker<ImageBitmap> {
+  readonly kind = 'web';
+  private client: VisionClient | null = null;
+  private transport: TrackerWebTransport | null = null;
+  private ready = false;
+  private readyWaiters: Array<() => void> = [];
+
+  constructor(private deps: TrackerWebDeps) {}
+
+  async init(): Promise<void> {
+    if (this.client) return;
+    this.transport = this.deps.createTransport();
+    this.transport.addListener((msg) => {
+      if (msg.type === 'panoq-host-ready') {
+        this.ready = true;
+        this.readyWaiters.splice(0).forEach((fn) => fn());
+      }
+    });
+    this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
+    await new Promise<void>((resolve) => {
+      if (this.ready) return resolve();
+      const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 2000);
+      this.readyWaiters.push(() => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
+
+  async detect(frame: ImageBitmap): Promise<Detection[]> {
+    if (!this.client) return [];
+    const boxes: FaceBox[] | null = await this.client.detect(frame);
+    return (boxes ?? []).map((box) => toDetection(box));
+  }
+
+  dispose(): void {
+    this.transport?.dispose?.();
+    this.transport = null;
+    this.client = null;
+    this.ready = false;
+  }
+}
