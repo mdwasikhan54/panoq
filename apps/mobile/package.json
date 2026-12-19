@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "expo start",
     "android": "expo run:android",
-    "test": "vitest run",
+    "build:apk": "bash tools/build-apk.sh",
     "lint": "eslint .",
+    "start": "expo start",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
