@@ -36,6 +36,15 @@ export default defineConfig({
     permissions: ['storage'],
     // All webcam sites: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site using getUserMedia.
     host_permissions: ['*://*/*'],
+    // WebAssembly needs 'wasm-unsafe-eval': MV3's default extension-pages
+    // CSP (script-src 'self') DISABLES wasm compilation, and MediaPipe's
+    // wasm runtime cannot instantiate without it — the tracker never
+    // became ready on any site. This is the most permissive policy
+    // Chrome accepts for extension_pages; it allows wasm compilation
+    // only, not eval(). Firefox accepts the same value (since FF 102).
+    content_security_policy: {
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
+    },
     // The inference-host iframe + its wasm and model files must be
     // reachable from any page the wrapper runs on.
     web_accessible_resources: [
