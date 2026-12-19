@@ -12,6 +12,11 @@ export const CAMERA_OFF_CARD: CardContent = {
   subtitle: 'Double-clap to turn the camera back on',
 };
 
+export const SHIELD_CARD: CardContent = {
+  title: 'Shielded',
+  subtitle: 'Palm up — the video is hidden until you lower your hand',
+};
+
 export const BRB_CARD: CardContent = {
   title: 'Be right back',
   subtitle: 'Looked away — the video returns when you face the camera',
