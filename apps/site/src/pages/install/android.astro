@@ -2,19 +2,22 @@
 import Base from '../../layouts/Base.astro';
 ---
 <Base title="Install on Android — Panoq">
-  <h1>Install on Android</h1>
-  <ol>
-    <li>Download the APK from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a>.</li>
-    <li>Open the APK on your phone and allow <strong>Install unknown apps</strong> for your browser or files app when asked.</li>
-    <li>Open Panoq and grant the <strong>Camera</strong> permission (the microphone is only the double-clap listener; clips record video without audio).</li>
-  </ol>
-  <p>First run: the preview frames your face. 📸 Photo saves a framed PNG to the gallery; ● Clip records video; ✦ cycles the enhancement presets. Double-clap turns the camera off and on; thumbs-up, wave, palm shield, spotlight and snap all work the same as the extension.</p>
-  <p>Google's developer-verification rollout (late 2026) may change sideloading rules — check the release notes for the build you download.</p>
-  <p><a href="/">← Back to Panoq</a></p>
+  <div class="legal">
+    <div class="guide__head">
+      <span class="guide__mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M10 8l2 3M22 8l-2 3" stroke="#3DDC84" stroke-width="2" stroke-linecap="round" /><path d="M7 14a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z" fill="#3DDC84" /><circle cx="12.5" cy="17" r="1.3" fill="#0A0A0A" /><circle cx="19.5" cy="17" r="1.3" fill="#0A0A0A" /></svg>
+      </span>
+      <h1>Install on Android</h1>
+      <span class="guide__badge guide__badge--muted">In progress</span>
+    </div>
+    <p class="guide__note">The Android app is built alongside the extension — the APK follows the first real Android build. Until it lands, the release notes say so plainly.</p>
+    <ol class="guide__steps">
+      <li>Download the APK from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a>.</li>
+      <li>Open the APK on your phone and allow <strong>Install unknown apps</strong> for your browser or files app when asked.</li>
+      <li>Open Panoq and grant the <strong>Camera</strong> permission (the microphone is only the double-clap listener; clips record video without audio).</li>
+    </ol>
+    <p class="guide__note">First run: the preview frames your face. Photo saves a framed PNG to the gallery; Clip records video; the enhancement presets cycle from the toolbar. Double-clap turns the camera off and on; thumbs-up, wave, palm shield, spotlight and snap all work the same as the extension.</p>
+    <p class="guide__note">Google's developer-verification rollout (late 2026) may change sideloading rules — check the release notes for the build you download.</p>
+    <p><a href="/">← Back to Panoq</a></p>
+  </div>
 </Base>
-
-<style>
-  h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
-  ol { line-height: 2.1; }
-  code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; }
-</style>
