@@ -17,7 +17,7 @@ Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms 
 ## Features
 
 <!-- BEGIN PANOQ DOCS:features -->
-- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps. Detection runs 10 times a second; a One Euro filter eases every move, and the frame recentres when you come back.
+- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps. Detection runs up to 10 times a second (slower in low-power mode or on a loaded machine); a One Euro filter eases every move, and the frame recentres when you come back.
 - **Video enhancement** — 1080p capture downscaled to 720p, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.
 - **Background blur, dim, replace** — the background behind you, blurred, dimmed, or replaced with near-black. The person mask is re-segmented twice a second.
 - **Clap toggle** — clap twice within 600 ms to turn the camera off, clap again to come back. The camera is truly released (LED off) while you are away.
@@ -49,9 +49,10 @@ Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms 
 - **Is my video uploaded anywhere?** No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.
 - **Which browsers?** Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.
 - **Why isn't it in the Chrome Web Store?** No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.
-- **Does it work on mobile?** Yes, an Android app (APK from GitHub Releases). No iOS.
-- **What if it breaks a call?** It can't — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
+- **Does it work on mobile?** An Android app is in progress — no APK released yet. No iOS.
+- **What if it breaks a call?** It fails safe — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
 - **Does it work in low light?** The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.
+- **Why does it ask for access to every site?** Panoq wraps the camera at the browser level, so it needs host permission on any site where the webcam can open — Meet, Zoom, Teams, Messenger, any site at all. That is the whole point: it works everywhere, not just on a list of sites. Nothing about your browsing, video, or audio ever leaves your device — all processing is on-device.
 <!-- END PANOQ DOCS:faq -->
 
 ## Install
@@ -77,25 +78,24 @@ Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms 
 3. Open `about:debugging#/runtime/this-firefox`.
 4. Click **Load Temporary Add-on** and pick any file inside the unzipped folder (e.g. `manifest.json`).
 
-> Temporary add-ons vanish when Firefox restarts. Releases are signed for free (unlisted signing, no public listing), so the release build installs permanently — no Developer Edition needed.
+> Temporary add-ons vanish when Firefox restarts — reload it each time you restart Firefox. A permanently installable (signed) Firefox build is planned; it is not set up yet, so there is no signed release build to install.
 <!-- END PANOQ DOCS:install-firefox -->
 
 <!-- BEGIN PANOQ DOCS:install-android -->
 ### Android
 
-1. Download the APK from [GitHub Releases](https://github.com/mdwasikhan54/panoq/releases) (from prerelease 4).
-2. Open the APK on your phone and allow **Install unknown apps** for your browser/files app when asked.
-3. Open Panoq, grant the camera permission, and frame away.
+No APK is released yet — the app is built alongside the extension and the APK follows the first real Android build. When it lands, it will be in [GitHub Releases](https://github.com/mdwasikhan54/panoq/releases) and install by sideloading: open the APK on your phone and allow **Install unknown apps** for your browser/files app when asked, then open Panoq and grant the camera permission.
 
 > Google's developer-verification rollout (late 2026) may change sideloading rules — check the release notes for the build you download.
 <!-- END PANOQ DOCS:install-android -->
 
-## What's planned
+## What's next
 
-- [ ] Chrome + Firefox extension (Manifest V3)
-- [ ] Mobile app (same tracking core)
-- [ ] Smooth follow, face-centre lock, presenter modes
-- [ ] Privacy-first: all tracking on-device, your video never leaves your machine
+- [x] Chrome + Firefox extension (Manifest V3)
+- [ ] Android app (same tracking core)
+- [x] Smooth follow — the frame eases after you, never jumps
+- [ ] Presenter modes
+- [x] Privacy-first: all tracking on-device, your video never leaves your machine
 
 ## Tech
 

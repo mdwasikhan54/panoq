@@ -11,6 +11,7 @@ A bug-fix release: no new features, only fixes found by testing v1.0.0 and by th
 - **GPU memory leak.** MediaPipe masks and frame bitmaps are now released after every inference instead of accumulating for the whole call.
 - **Inference host channel.** The host only accepts messages from its parent page, and results are posted back to the call site's origin only.
 - **Gesture / segment models stayed dead after a failed load.** A failed lazy-model load now retries after a short cooldown instead of caching its failure forever.
+- **Site fonts are now self-hosted.** The landing page no longer loads fonts from Google — the woff2 files are served from the site itself, so the site makes no third-party requests at all.
 
 ## 1.0.0 — 2026-12-19
 
