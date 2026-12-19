@@ -3,12 +3,13 @@
 // extension's own URLs (passed in the init message) so everything runs
 // fully offline. Any failure is reported, never thrown — the host and the
 // wrapper fail open to a full-frame view.
-import { FaceDetector, FilesetResolver } from '@mediapipe/tasks-vision';
+import { FaceDetector, FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision';
 
 interface InitMsg {
   type: 'panoq-init';
   wasmBaseUrl: string;
   modelPath: string;
+  gestureModelPath: string;
 }
 
 interface DetectMsg {
@@ -17,19 +18,55 @@ interface DetectMsg {
   bitmap: ImageBitmap;
 }
 
+interface GestureMsg {
+  type: 'panoq-gesture';
+  id: number;
+  bitmap: ImageBitmap;
+}
+
 interface WorkerScope {
   postMessage: (msg: unknown, transfer?: Transferable[]) => void;
-  onmessage: ((ev: MessageEvent<InitMsg | DetectMsg>) => void) | null;
+  onmessage: ((ev: MessageEvent<InitMsg | DetectMsg | GestureMsg>) => void) | null;
 }
 
 const scope = self as unknown as WorkerScope;
 let detector: FaceDetector | null = null;
+let vision: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = null;
+let gestureModelPath = '';
+let recognizer: GestureRecognizer | null = null;
+let recognizerLoading: Promise<GestureRecognizer | null> | null = null;
 
-scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg>) => {
+/** Lazily create the recognizer on first use — hand features are off
+ *  by default for most users, so the 8 MB model never loads for them. */
+async function getRecognizer(): Promise<GestureRecognizer | null> {
+  if (recognizer) return recognizer;
+  if (!recognizerLoading) {
+    recognizerLoading = (async () => {
+      try {
+        if (!vision || !gestureModelPath) return null;
+        recognizer = await GestureRecognizer.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: gestureModelPath, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.5,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5,
+        });
+        return recognizer;
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return recognizerLoading;
+}
+
+scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg | GestureMsg>) => {
   const msg = ev.data;
   if (msg.type === 'panoq-init') {
     try {
-      const vision = await FilesetResolver.forVisionTasks(msg.wasmBaseUrl);
+      vision = await FilesetResolver.forVisionTasks(msg.wasmBaseUrl);
+      gestureModelPath = msg.gestureModelPath;
       detector = await FaceDetector.createFromOptions(vision, {
         baseOptions: { modelAssetPath: msg.modelPath, delegate: 'GPU' },
         runningMode: 'VIDEO',
@@ -58,6 +95,31 @@ scope.onmessage = async (ev: MessageEvent<InitMsg | DetectMsg>) => {
       scope.postMessage({ type: 'panoq-detect-result', id: msg.id, boxes });
     } catch (err) {
       scope.postMessage({ type: 'panoq-detect-error', id: msg.id, message: String(err) });
+    }
+    return;
+  }
+  if (msg.type === 'panoq-gesture') {
+    const rec = await getRecognizer();
+    if (!rec) {
+      scope.postMessage({ type: 'panoq-gesture-error', id: msg.id, message: 'recognizer not ready' });
+      return;
+    }
+    try {
+      const result = rec.recognizeForVideo(msg.bitmap, performance.now());
+      const gestures = (result.gestures ?? []).map((hand, i) => {
+        const top = hand[0];
+        const handed = result.handedness?.[i]?.[0]?.categoryName ?? 'Unknown';
+        const points = (result.landmarks?.[i] ?? []).map((p) => ({ x: p.x, y: p.y }));
+        return {
+          category: top?.categoryName ?? 'None',
+          score: top?.score ?? 0,
+          handedness: handed === 'Left' || handed === 'Right' ? handed : ('Unknown' as const),
+          landmarks: points,
+        };
+      });
+      scope.postMessage({ type: 'panoq-gesture-result', id: msg.id, gestures });
+    } catch (err) {
+      scope.postMessage({ type: 'panoq-gesture-error', id: msg.id, message: String(err) });
     }
   }
 };
