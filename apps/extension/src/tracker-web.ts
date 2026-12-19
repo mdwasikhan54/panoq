@@ -2,9 +2,11 @@
 // It talks to the inference-host iframe (spike commit 3) through the
 // core VisionClient: one frame in as a transferable ImageBitmap, face
 // boxes back. Fail-open everywhere — if the host never becomes ready,
-// init still resolves and detect returns [] (the AutoFramer then shows
-// the full frame). The boxes carry no keypoints yet: the spike protocol
-// is boxes-only; keypoints land with the gesture work if needed.
+// init still resolves and detect returns null (unknown, NOT "no face":
+// the pipeline keeps the last good detections and never feeds
+// look-away from an unknown result). The boxes carry no keypoints yet:
+// the spike protocol is boxes-only; keypoints land with the gesture
+// work if needed.
 import { VisionClient, toDetection, type Detection, type FaceBox, type GestureResult, type HostMessage, type Tracker, type TrackerStatus, type VisionTransport } from '@panoq/core';
 
 export interface TrackerWebTransport extends VisionTransport {
@@ -101,12 +103,18 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
     };
   }
 
-  async detect(frame: ImageBitmap): Promise<Detection[]> {
-    if (!this.client) return [];
+  /** Detect faces. Returns null when the answer is unknown — no
+   *  client yet, or the host timed out / errored — so the caller can
+   *  tell a dead tracker apart from an empty frame. */
+  async detect(frame: ImageBitmap): Promise<Detection[] | null> {
+    if (!this.client) return null;
     this.detects++;
     const boxes: FaceBox[] | null = await this.client.detect(frame);
-    if (boxes === null) this.detectTimeouts++;
-    return (boxes ?? []).map((box) => toDetection(box));
+    if (boxes === null) {
+      this.detectTimeouts++;
+      return null;
+    }
+    return boxes.map((box) => toDetection(box));
   }
 
   /** Recognise hand gestures on one frame. [] when the recognizer is

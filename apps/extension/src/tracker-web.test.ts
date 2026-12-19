@@ -24,10 +24,10 @@ function fakeTransport(): TrackerWebTransport & {
 const bitmap = () => ({}) as ImageBitmap;
 
 describe('TrackerWeb', () => {
-  it('has kind web and returns [] before init', async () => {
+  it('has kind web and returns null before init', async () => {
     const tracker = new TrackerWeb({ createTransport: () => fakeTransport() });
     expect(tracker.kind).toBe('web');
-    expect(await tracker.detect(bitmap())).toEqual([]);
+    expect(await tracker.detect(bitmap())).toBeNull();
   });
 
   it('detects faces once the host is ready', async () => {
@@ -45,20 +45,22 @@ describe('TrackerWeb', () => {
       boxes: [{ x: 10, y: 20, width: 30, height: 40, score: 0.9 }],
     });
     const detections = await detecting;
+    expect(detections).not.toBeNull();
     expect(detections).toHaveLength(1);
-    expect(detections[0]!.box).toEqual({ x: 10, y: 20, width: 30, height: 40, score: 0.9 });
-    expect(detections[0]!.keypoints).toEqual([]);
+    expect(detections![0]!.box).toEqual({ x: 10, y: 20, width: 30, height: 40, score: 0.9 });
+    expect(detections![0]!.keypoints).toEqual([]);
     tracker.dispose();
   });
 
   it('init resolves even if the host never becomes ready', async () => {
     const tracker = new TrackerWeb({ createTransport: () => fakeTransport(), readyTimeoutMs: 10 });
     await tracker.init();
-    expect(await tracker.detect(bitmap())).toEqual([]);
+    // Unknown, not "no face": the host never answered.
+    expect(await tracker.detect(bitmap())).toBeNull();
     tracker.dispose();
   });
 
-  it('returns [] when detection errors or times out', async () => {
+  it('returns null when detection errors or times out', async () => {
     const created: Array<ReturnType<typeof fakeTransport>> = [];
     const tracker = new TrackerWeb({
       createTransport: () => {
@@ -75,9 +77,9 @@ describe('TrackerWeb', () => {
     const detecting = tracker.detect(bitmap());
     const req = transport.posted[0]!;
     transport.deliver({ type: 'panoq-detect-error', id: req.id, message: 'worker failed' });
-    expect(await detecting).toEqual([]);
+    expect(await detecting).toBeNull();
     // Timeout path: a second detect with no reply at all.
-    expect(await tracker.detect(bitmap())).toEqual([]);
+    expect(await tracker.detect(bitmap())).toBeNull();
     expect(tracker.getStatus().detects).toBe(2);
     // Both the error and the timeout resolve null, so both count.
     expect(tracker.getStatus().detectTimeouts).toBe(2);
@@ -145,7 +147,7 @@ describe('TrackerWeb', () => {
     // exactly once — the superseded ones on retry, the live one here.
     expect(created).toHaveLength(3);
     created.forEach((t) => expect(t.dispose).toHaveBeenCalledTimes(1));
-    expect(await tracker.detect(bitmap())).toEqual([]);
+    expect(await tracker.detect(bitmap())).toBeNull();
   });
 });
 
