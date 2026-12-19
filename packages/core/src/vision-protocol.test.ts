@@ -70,3 +70,35 @@ describe('VisionClient', () => {
     await expect(p).resolves.toEqual([]);
   });
 });
+
+describe('VisionClient gestures', () => {
+  it('resolves recognised gestures', async () => {
+    const { transport, listeners } = fakeTransport();
+    const client = new VisionClient(transport, 1000);
+    const gestures = [{ category: 'Thumb_Up', score: 0.9, handedness: 'Right' as const, landmarks: [] }];
+    const p = client.detectGestures(fakeBitmap);
+    listeners[0]!({ type: 'panoq-gesture-result', id: 1, gestures });
+    await expect(p).resolves.toEqual(gestures);
+  });
+
+  it('resolves null on gesture error and on timeout', async () => {
+    const { transport, listeners } = fakeTransport();
+    const client = new VisionClient(transport, 50);
+    const p1 = client.detectGestures(fakeBitmap);
+    listeners[0]!({ type: 'panoq-gesture-error', id: 1, message: 'not ready' });
+    await expect(p1).resolves.toBeNull();
+    const p2 = client.detectGestures(fakeBitmap);
+    await expect(p2).resolves.toBeNull();
+  });
+
+  it('keeps face and gesture requests independent', async () => {
+    const { transport, listeners } = fakeTransport();
+    const client = new VisionClient(transport, 1000);
+    const face = client.detect(fakeBitmap);
+    const gesture = client.detectGestures(fakeBitmap);
+    listeners[0]!({ type: 'panoq-gesture-result', id: 2, gestures: [] });
+    listeners[0]!({ type: 'panoq-detect-result', id: 1, boxes: [] });
+    await expect(face).resolves.toEqual([]);
+    await expect(gesture).resolves.toEqual([]);
+  });
+});
