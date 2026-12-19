@@ -131,6 +131,32 @@ describe('TrackerWeb', () => {
     tracker.dispose();
   });
 
+  it('watchdog retries init in the background until the host answers', async () => {
+    const created: Array<ReturnType<typeof fakeTransport>> = [];
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        const t = fakeTransport();
+        created.push(t);
+        return t;
+      },
+      readyTimeoutMs: 10,
+      watchdogDelayMs: 30,
+    });
+    await tracker.init();
+    expect(tracker.getStatus().ready).toBe(false);
+    expect(created).toHaveLength(3);
+    // The watchdog's retry creates fresh transports in the background.
+    await new Promise((r) => setTimeout(r, 120));
+    expect(created.length).toBeGreaterThan(3);
+    created.at(-1)?.deliver({ type: 'panoq-host-ready' });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(tracker.getStatus().ready).toBe(true);
+    const afterReady = created.length;
+    await new Promise((r) => setTimeout(r, 100));
+    expect(created.length).toBe(afterReady);
+    tracker.dispose();
+  });
+
   it('dispose calls the transport dispose', async () => {
     const created: Array<ReturnType<typeof fakeTransport>> = [];
     const tracker = new TrackerWeb({

@@ -18,8 +18,12 @@ export interface TrackerWebDeps {
   createTransport: () => TrackerWebTransport;
   /** Per-detect timeout (default 500 ms, from the VisionClient). */
   timeoutMs?: number;
-  /** How long init waits for host-ready before proceeding anyway. */
+  /** How long init waits for host-ready before proceeding anyway
+   *  (default 15 s — a first model load on a slow machine needs it;
+   *  init is fire-and-forget, so a long wait blocks nothing). */
   readyTimeoutMs?: number;
+  /** Delay between background watchdog retries (default 10 s). */
+  watchdogDelayMs?: number;
 }
 
 /** Build the real iframe channel for the inference host. Thin wiring:
@@ -51,6 +55,9 @@ export function createIframeTransport(iframeUrl: string, doc: Document = documen
   };
 }
 
+/** Background recovery attempts after init gives up (B2). */
+const MAX_WATCHDOG_RETRIES = 6;
+
 export class TrackerWeb implements Tracker<ImageBitmap> {
   readonly kind = 'web';
   private client: VisionClient | null = null;
@@ -60,14 +67,24 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
   private lastError: string | null = null;
   private detects = 0;
   private detectTimeouts = 0;
+  private watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchdogRetries = 0;
 
   constructor(private deps: TrackerWebDeps) {}
 
   async init(): Promise<void> {
-    if (this.client) return;
-    // The host (iframe + worker + wasm + model) can be slow on first
-    // load; if it never answers, retry twice with a fresh iframe
-    // instead of failing silently forever with detect returning [].
+    if (this.client && this.ready) return;
+    if (this.client) {
+      // Re-entry while not ready (watchdog): drop the dead channel
+      // so the retry starts from a fresh iframe.
+      this.transport?.dispose?.();
+      this.transport = null;
+      this.client = null;
+    }
+    // The host (iframe + wasm + model) can be slow on first load; if
+    // it never answers, retry twice with a fresh iframe. Each attempt
+    // waits the full readiness timeout before restarting — a slow
+    // load must not be torn down mid-progress (B2).
     for (let attempt = 0; attempt < 3; attempt++) {
       this.transport?.dispose?.();
       this.transport = this.deps.createTransport();
@@ -82,13 +99,40 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
       this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
       await new Promise<void>((resolve) => {
         if (this.ready) return resolve();
-        const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 2000);
+        const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 15000);
         this.readyWaiters.push(() => {
           clearTimeout(timer);
           resolve();
         });
       });
+      if (this.ready) {
+        this.clearWatchdog();
+        return;
+      }
+    }
+    // Still not ready: keep a background watchdog so a tracker that
+    // failed to load can recover later instead of staying dead for
+    // the page's lifetime (B2). The pipeline runs on meanwhile —
+    // detect() returns null (unknown) until the host answers.
+    this.scheduleWatchdog();
+  }
+
+  /** Schedule one background re-init. Stops once the host is ready
+   *  or the retry budget is spent; dispose() clears the timer. */
+  private scheduleWatchdog(): void {
+    if (this.watchdogTimer !== null || this.ready || this.watchdogRetries >= MAX_WATCHDOG_RETRIES) return;
+    this.watchdogRetries++;
+    this.watchdogTimer = setTimeout(() => {
+      this.watchdogTimer = null;
       if (this.ready) return;
+      void this.init().catch(() => undefined);
+    }, this.deps.watchdogDelayMs ?? 10000);
+  }
+
+  private clearWatchdog(): void {
+    if (this.watchdogTimer !== null) {
+      clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = null;
     }
   }
 
@@ -131,6 +175,7 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
   }
 
   dispose(): void {
+    this.clearWatchdog();
     this.transport?.dispose?.();
     this.transport = null;
     this.client = null;
