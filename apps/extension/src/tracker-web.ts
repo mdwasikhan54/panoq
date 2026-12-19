@@ -92,6 +92,11 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
     return gestures ?? [];
   }
 
+  async segment(frame: ImageBitmap): Promise<{ mask: Float32Array; width: number; height: number } | null> {
+    if (!this.client) return null;
+    return this.client.segment(frame);
+  }
+
   dispose(): void {
     this.transport?.dispose?.();
     this.transport = null;
