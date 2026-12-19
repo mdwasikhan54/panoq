@@ -115,6 +115,30 @@ const vars = {
         };
         requestAnimationFrame(tick);
       }
+
+      // FAQ accordion: one item open at a time, animated height,
+      // the plus rotates into an ×. No-op on pages without an FAQ.
+      document.querySelectorAll('.faq__q').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = btn.closest('.faq__item');
+          if (!item) return;
+          const ans = item.querySelector('.faq__a');
+          if (!ans) return;
+          const wasOpen = item.classList.contains('open');
+          document.querySelectorAll('.faq__item.open').forEach((other) => {
+            other.classList.remove('open');
+            const a = other.querySelector('.faq__a');
+            if (a) a.style.maxHeight = '0px';
+            const q = other.querySelector('.faq__q');
+            if (q) q.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen) {
+            item.classList.add('open');
+            ans.style.maxHeight = ans.scrollHeight + 'px';
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
     </script>
   </body>
 </html>
@@ -242,6 +266,114 @@ const vars = {
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+
+  /* ---- About page: maker card + link pills ---- */
+  .about__maker {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-left: 3px solid var(--primary);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 24px 0;
+  }
+  .about__avatar {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--onPrimary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 22px/1 "DotGothic16", monospace;
+    box-shadow: 0 0 24px rgba(255, 90, 31, 0.35);
+  }
+  .about__maker h3 { margin: 0 0 4px; font-size: 18px; }
+  .about__maker p { margin: 0; font-size: 15px; }
+  .about__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .about__links a {
+    display: inline-block;
+    border: 1px solid var(--outline);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .about__links a:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 90, 31, 0.2);
+  }
+
+  /* ---- Install guide pages: browser mark, badge, numbered steps ---- */
+  .guide__head { display: flex; align-items: center; gap: 16px; margin: 48px 0 8px; flex-wrap: wrap; }
+  .guide__head h1 { margin: 0; }
+  .guide__mark {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .guide__mark svg { width: 32px; height: 32px; }
+  .guide__badge {
+    display: inline-block;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font: 600 12px/1.6 "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .guide__badge--muted { border-color: var(--outline); color: var(--muted); }
+  .guide__steps { list-style: none; padding: 0; margin: 24px 0; counter-reset: step; }
+  .guide__steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 14px 16px 14px 56px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .guide__steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--onPrimary);
+    font: 700 14px/28px "DotGothic16", monospace;
+    text-align: center;
+  }
+  .guide__steps li strong { color: var(--text); }
+  .guide__note { color: var(--muted); }
+  .guide__note code, .legal code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; color: var(--text); }
 
   /* ---- Motion system: scroll reveal ---- */
   .reveal {
