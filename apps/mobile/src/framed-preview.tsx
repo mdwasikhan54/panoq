@@ -6,7 +6,7 @@
 // it never calls imported functions, so the 5-line crop math is inline
 // here (see crop-transform.ts, the tested twin of this math). Until the
 // first detection lands the target is null and the raw frame renders.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 import { Camera, useSkiaFrameProcessor, type CameraDevice } from 'react-native-vision-camera';
@@ -16,9 +16,18 @@ import { Skia } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { photoFilename, uint8ToBase64 } from './capture';
+import { MobileAudioMonitor, createExpoAvLevelSource } from './audio-monitor';
 import { ENHANCEMENT_ORDER, enhancementMatrix, nextPreset, type ColorMatrix } from './enhancement';
 import type { EnhancementPreset } from '@panoq/core';
-import { AutoFramer, DEFAULT_SETTINGS, toDetection, type FaceBox } from '@panoq/core';
+import {
+  AutoFramer,
+  BRB_CARD,
+  CAMERA_OFF_CARD,
+  DEFAULT_SETTINGS,
+  LookAwayDetector,
+  toDetection,
+  type FaceBox,
+} from '@panoq/core';
 import {
   MODEL_INPUT_SIZE,
   MODEL_PATH,
@@ -36,6 +45,26 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
   const [mediaPermission, requestMediaPermission] = MediaLibrary.usePermissions();
   const [preset, setPreset] = useState<EnhancementPreset>(DEFAULT_SETTINGS.enhancement);
+  const [previewOn, setPreviewOn] = useState(true);
+  const [brb, setBrb] = useState(false);
+  const lookAwayRef = useRef<LookAwayDetector | null>(null);
+  const monitorRef = useRef<MobileAudioMonitor | null>(null);
+
+  // Double-clap toggles the preview (VisionCamera releases the device
+  // while inactive, so this is the true camera release on mobile).
+  // Look-away shows the BRB card; both honour the feature flags.
+  useEffect(() => {
+    if (!DEFAULT_SETTINGS.features.clapToggle) return;
+    const monitor = new MobileAudioMonitor(createExpoAvLevelSource(), () => {
+      setPreviewOn((v) => !v);
+    });
+    monitorRef.current = monitor;
+    void monitor.start();
+    return () => {
+      void monitor.stop();
+      monitorRef.current = null;
+    };
+  }, []);
   const enhancement = useSharedValue<ColorMatrix>(enhancementMatrix(DEFAULT_SETTINGS.enhancement));
   const framerRef = useRef<AutoFramer | null>(null);
   const frameSizeRef = useRef<{ width: number; height: number } | null>(null);
@@ -64,6 +93,10 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       // Boxes come back in 128x128 space; scale them to frame pixels.
       // Keypoints are decoded by the model but not returned in v1, so
       // toDetection fills them with [].
+      if (DEFAULT_SETTINGS.features.lookAwayMute) {
+        if (!lookAwayRef.current) lookAwayRef.current = new LookAwayDetector();
+        setBrb(lookAwayRef.current.update(boxes.length > 0, Date.now()) === 'away');
+      }
       const detections = boxes.map((b: FaceBox) =>
         toDetection({
           x: (b.x / MODEL_INPUT_SIZE) * size.width,
@@ -208,12 +241,24 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
-        isActive={true}
+        isActive={previewOn}
         photo={true}
         video={true}
         audio={false}
         frameProcessor={frameProcessor}
       />
+      {!previewOn && (
+        <View style={styles.stateOverlay}>
+          <Text style={styles.stateTitle}>{CAMERA_OFF_CARD.title}</Text>
+          <Text style={styles.stateSubtitle}>{CAMERA_OFF_CARD.subtitle}</Text>
+        </View>
+      )}
+      {brb && previewOn && (
+        <View style={styles.stateOverlay}>
+          <Text style={styles.stateTitle}>{BRB_CARD.title}</Text>
+          <Text style={styles.stateSubtitle}>{BRB_CARD.subtitle}</Text>
+        </View>
+      )}
       <View style={styles.captureBar}>
         <TouchableOpacity
           style={styles.captureButton}
@@ -261,5 +306,17 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   captureButtonRecording: { backgroundColor: '#6b7280' },
+  stateOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(10, 10, 10, 0.85)',
+  },
+  stateTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
+  stateSubtitle: { color: '#A1A1AA', marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
   captureText: { color: '#FFFFFF', fontWeight: '600' },
 });
