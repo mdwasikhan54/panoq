@@ -17,6 +17,27 @@ import Base from '../layouts/Base.astro';
     <p class="hero__status">In active development — extension + Android app, built together.</p>
   </section>
 
+  <section class="how">
+    <h2>How auto-framing works</h2>
+    <svg class="how__diagram" viewBox="0 0 640 240" role="img" aria-label="Diagram: the camera frame with the crop box Panoq outputs">
+      <rect x="8" y="24" width="360" height="200" rx="12" fill="#1a1a1f" stroke="#3a3a42" />
+      <circle cx="188" cy="110" r="42" fill="#2e2e36" />
+      <circle cx="172" cy="102" r="6" fill="#0a0a0d" />
+      <circle cx="204" cy="102" r="6" fill="#0a0a0d" />
+      <path d="M 168 128 Q 188 142 208 128" stroke="#0a0a0d" stroke-width="5" fill="none" stroke-linecap="round" />
+      <rect x="108" y="44" width="160" height="160" rx="8" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-dasharray="10 6" />
+      <text x="188" y="14" fill="#a1a1aa" font-size="13" text-anchor="middle">Your camera — the whole room</text>
+      <text x="430" y="118" fill="#ff5a1f" font-size="28" text-anchor="middle">→</text>
+      <rect x="472" y="44" width="160" height="160" rx="8" fill="#1a1a1f" stroke="#ff5a1f" stroke-width="2" />
+      <circle cx="552" cy="110" r="42" fill="#2e2e36" />
+      <circle cx="536" cy="102" r="6" fill="#0a0a0d" />
+      <circle cx="568" cy="102" r="6" fill="#0a0a0d" />
+      <path d="M 532 128 Q 552 142 572 128" stroke="#0a0a0d" stroke-width="5" fill="none" stroke-linecap="round" />
+      <text x="552" y="14" fill="#a1a1aa" font-size="13" text-anchor="middle">What they see</text>
+    </svg>
+    <p class="how__caption">Diagram, not a screenshot. Panoq tracks your face 10 times a second and smoothly crops the frame around you — the rest of the room never reaches the call.</p>
+  </section>
+
   <section id="features" class="features">
     <h2>What Panoq does</h2>
     <div class="features__grid">
@@ -34,14 +55,34 @@ import Base from '../layouts/Base.astro';
     <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
     <div class="install__grid">
       <article><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
-      <article><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/docs/">Firefox guide →</a></article>
-      <article><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/docs/">Android guide →</a></article>
+      <article><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
+      <article><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/install/android/">Android guide →</a></article>
     </div>
+  </section>
+
+  <section id="use-cases" class="use-cases">
+    <h2>Where it helps</h2>
+    <div class="features__grid">
+      <article><h3>Job interviews</h3><p>Stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.</p></article>
+      <article><h3>Online classes</h3><p>Move around the whiteboard and the frame follows; point at something and spotlight centres on it.</p></article>
+      <article><h3>Streaming &amp; recording</h3><p>A framed, enhanced feed with reactions and a snap vanish for breaks, from any webcam.</p></article>
+      <article><h3>Family calls</h3><p>Look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.</p></article>
+    </div>
+  </section>
+
+  <section id="faq" class="faq">
+    <h2>Questions</h2>
+    <article><h3>Does it work on Zoom and Teams?</h3><p>Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.</p></article>
+    <article><h3>Is my video uploaded anywhere?</h3><p>No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.</p></article>
+    <article><h3>Which browsers?</h3><p>Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.</p></article>
+    <article><h3>Why isn't it in the Chrome Web Store?</h3><p>No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.</p></article>
+    <article><h3>Does it work on mobile?</h3><p>Yes, an Android app (APK from GitHub Releases). No iOS.</p></article>
+    <article><h3>What if it breaks a call?</h3><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></article>
   </section>
 
   <section class="privacy">
     <h2>Private by design</h2>
-    <p>Face tracking, enhancement and effects all run on your device. No backend, no telemetry, no video leaving your machine — ever.</p>
+    <p>Face tracking, enhancement and effects all run on your device. No backend, no telemetry, no video leaving your machine — ever. Read the full <a href="/privacy/">privacy policy</a>.</p>
   </section>
 </Base>
 
@@ -90,6 +131,12 @@ import Base from '../layouts/Base.astro';
   .features__grid p, .install__grid p { margin: 0; color: var(--muted); font-size: 15px; }
   .install__grid a { display: inline-block; margin-top: 12px; }
   .privacy p { max-width: 620px; color: var(--muted); }
+  .how__diagram { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0 12px; }
+  .how__caption { max-width: 620px; color: var(--muted); font-size: 14px; }
+  .faq article { margin: 0 0 20px; }
+  .faq h3 { margin: 0 0 4px; font-size: 17px; }
+  .faq p { margin: 0; color: var(--muted); font-size: 15px; }
+  .use-cases .features__grid { margin-top: 4px; }
   @media (max-width: 640px) {
     h1 { font-size: 40px; }
     .hero { padding: 40px 0 32px; }
