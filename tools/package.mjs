@@ -75,7 +75,11 @@ for (const need of ['manifest.json', 'inference-host.html', 'wasm/vision_wasm_in
 if (listing.includes('node_modules')) throw new Error('zip contains node_modules');
 const manifestText = execSync(`unzip -p "${zipPath}" manifest.json`, { encoding: 'utf8' });
 const manifest = JSON.parse(manifestText);
-if (!manifest.key) throw new Error('manifest.json has no pinned key — the extension ID would change on reinstall');
+// Stable identity: Chrome pins it with the manifest "key", Firefox
+// with browser_specific_settings.gecko.id. Either one proves the ID
+// survives a reinstall; requiring "key" for Firefox could never pass.
+const stableId = manifest.key ?? manifest.browser_specific_settings?.gecko?.id;
+if (!stableId) throw new Error('manifest.json has no pinned identity — the extension ID would change on reinstall');
 
 // 5. Copy to releases/<version>/ + SHA256SUMS.
 const relDir = resolve(root, 'releases', version);
