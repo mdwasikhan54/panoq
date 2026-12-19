@@ -55,6 +55,8 @@ export interface PanoqSettings {
   features: FeatureFlags;
   /** KeyboardEvent.code for the panic key (instant OFF). */
   panicKey: string;
+  /** Per-hostname framing override; a hostname missing here means on. */
+  sites: Record<string, boolean>;
 }
 
 export const DEFAULT_SETTINGS: PanoqSettings = {
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: PanoqSettings = {
     spotlight: true,
   },
   panicKey: 'KeyP',
+  sites: {},
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -92,5 +95,13 @@ export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSet
       : DEFAULT_SETTINGS.enhancement,
     features,
     panicKey: typeof partial.panicKey === 'string' && partial.panicKey.length > 0 ? partial.panicKey : DEFAULT_SETTINGS.panicKey,
+    sites:
+      partial.sites !== null && typeof partial.sites === 'object' && !Array.isArray(partial.sites)
+        ? Object.fromEntries(
+            Object.entries(partial.sites).filter(
+              ([k, v]) => typeof k === 'string' && typeof v === 'boolean',
+            ),
+          )
+        : {},
   };
 }
