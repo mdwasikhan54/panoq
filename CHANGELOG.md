@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4 — 2026-12-20
+
+A bug-fix release: no new features, only a fix found by testing v1.0.3 live on Meet.
+
+### Fixed
+
+- **A tracker that dies before it starts now says why instead of staying silent.** v1.0.3's diagnostics proved the video and the bitmap path were healthy (readyState 4, playing, bitmapErrors 0) while the tracker still never started, never errored and never counted a detect — so the bitmap-hang diagnosis in the 1.0.3 notes below was wrong. The remaining reading is that the tracker's init dies before it creates its client, and its rejection was swallowed silently. Init failures are now recorded as `init failed: <message>` in the diagnostics (and the watchdog retries), so the next diagnostics paste names the failure instead of another guess.
+
 ## 1.0.3 — 2026-12-20
 
 A bug-fix release: no new features, only fixes found by testing v1.0.2 live on Meet.
