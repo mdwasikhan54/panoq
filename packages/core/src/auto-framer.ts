@@ -4,7 +4,7 @@
 // then ease back to the full frame (so a blink or a brief turn-away
 // never makes the picture jump). Smoothing 0..0.95 maps to the One
 // Euro min-cutoff: 0 is responsive (~2.2 Hz), 0.95 is very calm (~0.3 Hz).
-import { computeTargetRect, unionBox, type FrameSize, type Rect } from './framing';
+import { clampRectToFrame, computeTargetRect, unionBox, type FrameSize, type Rect } from './framing';
 import { RectOneEuro } from './one-euro';
 import type { Detection } from './types';
 
@@ -41,11 +41,26 @@ export class AutoFramer {
     this.lastTarget = { x: 0, y: 0, width: opts.frame.width, height: opts.frame.height };
   }
 
-  /** The smoothed crop rect for this frame. `now` is seconds. */
+  /** The smoothed crop rect for this frame. `now` is seconds.
+   *  Detections with non-finite values (or non-positive size) are
+   *  dropped — one bad box from the tracker must never poison the
+   *  crop. A frame with no valid face counts as lost face. */
   update(detections: Detection[], now: number): Rect {
-    if (detections.length > 0) {
+    const valid = detections.filter((d) => {
+      const b = d.box;
+      return (
+        Number.isFinite(b.x) &&
+        Number.isFinite(b.y) &&
+        Number.isFinite(b.width) &&
+        Number.isFinite(b.height) &&
+        Number.isFinite(b.score) &&
+        b.width > 0 &&
+        b.height > 0
+      );
+    });
+    if (valid.length > 0) {
       this.lostSince = null;
-      const union = unionBox(detections.map((d) => d.box));
+      const union = unionBox(valid.map((d) => d.box));
       const target = computeTargetRect(this.opts.frame, union, {
         padding: this.opts.padding,
         zoom: this.opts.zoom,
@@ -53,7 +68,10 @@ export class AutoFramer {
         outputAspect: this.opts.outputAspect,
       });
       this.lastTarget = target;
-      return this.rectFilter.filter(target, now);
+      // The filter smooths each component independently, so x can lag
+      // while width moves fast and the rect overshoots the frame edge
+      // by a few pixels. Re-clamp every output.
+      return clampRectToFrame(this.rectFilter.filter(target, now), this.opts.frame);
     }
     if (this.lostSince === null) this.lostSince = now;
     const lostMs = (now - this.lostSince) * 1000;
@@ -61,7 +79,7 @@ export class AutoFramer {
       lostMs < this.opts.lostGraceMs
         ? this.lastTarget
         : { x: 0, y: 0, width: this.opts.frame.width, height: this.opts.frame.height };
-    return this.rectFilter.filter(target, now);
+    return clampRectToFrame(this.rectFilter.filter(target, now), this.opts.frame);
   }
 
   reset(): void {
