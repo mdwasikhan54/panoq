@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS } from '@panoq/core';
+import { DEFAULT_SETTINGS, type PanoqSettings } from '@panoq/core';
 import {
   applySettingsToDocument,
   createSettingsMirror,
@@ -222,12 +222,23 @@ describe('settings mirror', () => {
     const mirror = createSettingsMirror(doc);
     expect(mirror.getSettings()).toEqual(DEFAULT_SETTINGS);
     const custom = { ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, zoom: 2 } };
-    applySettingsToDocument(doc, custom);
+    applySettingsToDocument(doc, custom, 'example.com');
     expect(mirror.getSettings().framing.zoom).toBe(2);
     const again = mirror.getSettings();
     expect(again).toBe(mirror.getSettings()); // cached: same object
-    applySettingsToDocument(doc, { ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, zoom: 1.5 } });
+    applySettingsToDocument(doc, { ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, zoom: 1.5 } }, 'example.com');
     expect(mirror.getSettings().framing.zoom).toBe(1.5);
+  });
+
+  it('writes only the current site flag, not the whole sites map', () => {
+    const doc = fakeDocument();
+    const settings = { ...DEFAULT_SETTINGS, sites: { 'a.com': false, 'b.com': false } };
+    applySettingsToDocument(doc, settings, 'a.com');
+    const written = JSON.parse(doc.attrs.get('data-panoq-settings')!) as PanoqSettings;
+    expect(written.sites).toEqual({ 'a.com': false });
+    // The mirror still reads the current site's flag correctly.
+    const mirror = createSettingsMirror(doc);
+    expect(mirror.getSettings().sites).toEqual({ 'a.com': false });
   });
 
   it('falls back to defaults on bad JSON and clamps bad values', () => {
@@ -248,9 +259,9 @@ describe('settings mirror', () => {
 
   it('applySettingsToDocument bumps the version', () => {
     const doc = fakeDocument();
-    applySettingsToDocument(doc, DEFAULT_SETTINGS);
+    applySettingsToDocument(doc, DEFAULT_SETTINGS, 'example.com');
     expect(doc.attrs.get('data-panoq-settings-version')).toBe('1');
-    applySettingsToDocument(doc, DEFAULT_SETTINGS);
+    applySettingsToDocument(doc, DEFAULT_SETTINGS, 'example.com');
     expect(doc.attrs.get('data-panoq-settings-version')).toBe('2');
   });
 });

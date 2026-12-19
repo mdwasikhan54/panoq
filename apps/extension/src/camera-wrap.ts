@@ -40,9 +40,15 @@ export interface DocumentLike {
 export const SETTINGS_ATTR = 'data-panoq-settings';
 export const SETTINGS_VERSION_ATTR = 'data-panoq-settings-version';
 
-/** Bridge side: write settings onto <html> and bump the version. */
-export function applySettingsToDocument(doc: DocumentLike, settings: PanoqSettings): void {
-  doc.documentElement.setAttribute(SETTINGS_ATTR, JSON.stringify(settings));
+/** Bridge side: write settings onto <html> and bump the version.
+ *  Only the CURRENT site's flag is written — the full sites map
+ *  would expose the user's per-site choices for every other site to
+ *  any script on this page. The wrapper only ever needs this page's
+ *  flag, so that is all it gets. */
+export function applySettingsToDocument(doc: DocumentLike, settings: PanoqSettings, host: string): void {
+  const siteOn = settings.sites[host] ?? true;
+  const shared: PanoqSettings = { ...settings, sites: { [host]: siteOn } };
+  doc.documentElement.setAttribute(SETTINGS_ATTR, JSON.stringify(shared));
   const version = Number(doc.documentElement.getAttribute(SETTINGS_VERSION_ATTR) ?? '0') || 0;
   doc.documentElement.setAttribute(SETTINGS_VERSION_ATTR, String(version + 1));
 }
