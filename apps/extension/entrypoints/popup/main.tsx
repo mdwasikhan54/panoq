@@ -147,6 +147,14 @@ function Popup() {
         />
       </section>
 
+      <section className="panoq-popup__row">
+        <Toggle
+          label="Low-power mode — face-only, no hand gestures, 480p"
+          checked={settings.lowPower}
+          onChange={(v) => void patch({ lowPower: v })}
+        />
+      </section>
+
       <section className="panoq-popup__features">
         <h2>Quick toggles</h2>
         {FEATURE_LABELS.map(([key, label]) => (
