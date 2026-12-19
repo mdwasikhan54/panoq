@@ -225,6 +225,7 @@ export class FramingPipeline {
   stop(): void {
     this.running = false;
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.raf);
     this.outputTrack?.stop();
     this.outputTrack = null;
     if (this.video) {
@@ -232,6 +233,11 @@ export class FramingPipeline {
       this.video.srcObject = null;
       this.video = null;
     }
+    // Release the GL context too — a new start creates a new one,
+    // and browsers cap live contexts per page.
+    this.compositor?.dispose();
+    this.compositor = null;
+    this.ctx2d = null;
     this.deps.tracker.dispose();
   }
 
@@ -254,7 +260,10 @@ export class FramingPipeline {
 
   private loop = (): void => {
     if (!this.running) return;
-    this.raf = requestAnimationFrame(this.loop);
+    // requestAnimationFrame stops firing in a hidden tab — the call
+    // would freeze on the last frame. Drive the loop with a timer
+    // while hidden (100 ms is plenty for the card/detect cadence).
+    this.raf = document.hidden ? window.setTimeout(this.loop, 100) : requestAnimationFrame(this.loop);
     const video = this.video;
     const canvas = this.canvas;
     if (!video || !canvas) return;
@@ -311,15 +320,26 @@ export class FramingPipeline {
     // feeds both the thumbs-up machine and the wave detector.
     // Snaps are fast (~100 ms), so the poll runs twice as often while
     // snap vanish is on — otherwise the close falls between samples.
-    const gestureInterval = settings.features.snapVanish ? 100 : 200;
-    if (
+    // The poll has persistent gates (low-power hands off, no gesture
+    // feature on, tracker without gestures) and transient ones
+    // (cadence, in-flight). When a persistent gate closes, the shield
+    // and spotlight must clear at once — otherwise the last state
+    // sticks forever, because the poll never runs again to clear it.
+    const gesturesLive =
       power.handsEnabled &&
       (settings.features.thumbsUp ||
         settings.features.wavePan ||
         settings.features.palmShield ||
         settings.features.spotlight ||
         settings.features.snapVanish) &&
-      this.deps.tracker.detectGestures &&
+      !!this.deps.tracker.detectGestures;
+    if (!gesturesLive) {
+      this.shielded = false;
+      this.spotlight = null;
+    }
+    const gestureInterval = settings.features.snapVanish ? 100 : 200;
+    if (
+      gesturesLive &&
       now - this.lastGesturePoll >= gestureInterval &&
       !this.gestureInFlight
     ) {
