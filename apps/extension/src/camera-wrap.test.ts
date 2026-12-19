@@ -254,3 +254,77 @@ describe('settings mirror', () => {
     expect(doc.attrs.get('data-panoq-settings-version')).toBe('2');
   });
 });
+
+describe('onVideoConstraints', () => {
+  it('reports the video constraints of each wrapped call', async () => {
+    const seen: Array<MediaTrackConstraints | boolean> = [];
+    const wrapped = wrapGetUserMedia(fakeGum([fakeTrack('video', 'v1')]), {
+      processVideoTrack: () => null,
+      getSettings: () => DEFAULT_SETTINGS,
+      createStream: (tracks) => ({ getVideoTracks: () => tracks }) as unknown as MediaStream,
+      onVideoConstraints: (v) => seen.push(v),
+    });
+    await wrapped({ video: { deviceId: 'cam1' }, audio: false });
+    await wrapped({ video: true, audio: false });
+    expect(seen).toEqual([{ deviceId: 'cam1' }, true]);
+  });
+
+  it('does not report when there are no video constraints', async () => {
+    const seen: Array<MediaTrackConstraints | boolean> = [];
+    const wrapped = wrapGetUserMedia(fakeGum([fakeTrack('video', 'v1')]), {
+      processVideoTrack: () => null,
+      getSettings: () => DEFAULT_SETTINGS,
+      createStream: (tracks) => ({ getVideoTracks: () => tracks }) as unknown as MediaStream,
+      onVideoConstraints: (v) => seen.push(v),
+    });
+    await wrapped({ audio: true });
+    expect(seen).toEqual([]);
+  });
+});
+
+describe('isReleaseSuppressed', () => {
+  it('does not release the pipeline when the source ends while suppressed', async () => {
+    const released: unknown[] = [];
+    let suppressed = true;
+    const source = fakeTrack('video', 'v1');
+    const processed = fakeTrack('video', 'p1');
+    const wrapped = wrapGetUserMedia(fakeGum([source]), {
+      processVideoTrack: () => processed,
+      getSettings: () => DEFAULT_SETTINGS,
+      createStream: (tracks) => ({ getVideoTracks: () => tracks }) as unknown as MediaStream,
+      onRelease: (s) => released.push(s),
+      isReleaseSuppressed: () => suppressed,
+    });
+    await wrapped({ video: true, audio: false });
+    // Source ends while suppressed (clap-off): no release.
+    source.onended?.({} as Event);
+    expect(released).toEqual([]);
+    // Unsuppress and end again: release runs exactly once.
+    suppressed = false;
+    source.onended?.({} as Event);
+    expect(released).toHaveLength(1);
+    source.onended?.({} as Event);
+    expect(released).toHaveLength(1);
+  });
+
+  it('still releases when the processed track is stopped while suppressed', async () => {
+    const released: unknown[] = [];
+    const processed = fakeTrack('video', 'p1');
+    const source = fakeTrack('video', 'v1');
+    const wrapped = wrapGetUserMedia(fakeGum([source]), {
+      processVideoTrack: () => processed,
+      getSettings: () => DEFAULT_SETTINGS,
+      createStream: (tracks) => ({ getVideoTracks: () => tracks }) as unknown as MediaStream,
+      onRelease: (s) => released.push(s),
+      isReleaseSuppressed: () => true,
+    });
+    const stream = await wrapped({ video: true, audio: false });
+    const out = stream.getVideoTracks()[0]!;
+    out.stop();
+    expect(released).toHaveLength(1);
+  });
+});
+
+function fakeGum(tracks: TrackLike[]) {
+  return async () => fakeStream(tracks) as unknown as MediaStream;
+}
