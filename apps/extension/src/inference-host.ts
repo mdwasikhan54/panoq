@@ -12,6 +12,7 @@ export interface HostDeps {
   postToPage: (msg: unknown) => void;
   wasmBaseUrl: string;
   modelPath: string;
+  gestureModelPath: string;
 }
 
 export interface InferenceHost {
@@ -35,12 +36,25 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
       deps.postToPage({ type: 'panoq-host-error', message: (msg as { message?: string }).message ?? 'worker failed' });
       return;
     }
-    if (msg.type === 'panoq-detect-result' || msg.type === 'panoq-detect-error') {
+    if (
+      msg.type === 'panoq-detect-result' ||
+      msg.type === 'panoq-detect-error' ||
+      msg.type === 'panoq-gesture-result' ||
+      msg.type === 'panoq-gesture-error'
+    ) {
       deps.postToPage(msg);
     }
   };
 
-  worker.postMessage({ type: 'panoq-init', wasmBaseUrl: deps.wasmBaseUrl, modelPath: deps.modelPath }, []);
+  worker.postMessage(
+    {
+      type: 'panoq-init',
+      wasmBaseUrl: deps.wasmBaseUrl,
+      modelPath: deps.modelPath,
+      gestureModelPath: deps.gestureModelPath,
+    },
+    [],
+  );
 
   return {
     get ready() {
@@ -48,7 +62,7 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
     },
     handlePageMessage(msg: unknown) {
       const m = msg as { type?: string; bitmap?: ImageBitmap };
-      if (m.type !== 'panoq-detect' || !m.bitmap) return;
+      if ((m.type !== 'panoq-detect' && m.type !== 'panoq-gesture') || !m.bitmap) return;
       worker.postMessage(msg, [m.bitmap]);
     },
     dispose() {
