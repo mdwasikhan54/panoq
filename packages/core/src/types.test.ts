@@ -22,6 +22,11 @@ describe('validateSettings', () => {
     expect(validateSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('keeps a boolean reduceMotion and resets a non-boolean to off', () => {
+    expect(validateSettings({ reduceMotion: true }).reduceMotion).toBe(true);
+    expect(validateSettings({ reduceMotion: 1 as never }).reduceMotion).toBe(false);
+  });
+
   it('keeps a boolean lowPower and resets a non-boolean to off', () => {
     expect(validateSettings({ lowPower: true }).lowPower).toBe(true);
     expect(validateSettings({ lowPower: 'yes' as never }).lowPower).toBe(false);
