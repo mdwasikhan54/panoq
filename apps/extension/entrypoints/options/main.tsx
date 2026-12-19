@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PANOQ_VERSION } from '@panoq/core';
+import { DEFAULT_SETTINGS, PANOQ_VERSION } from '@panoq/core';
 import { Button, SegmentedControl, Slider, Toggle } from '@panoq/ui-web';
 import '@panoq/ui-web/ui.css';
 import './options.css';
-import { loadSettings, saveSettings, useSettings } from '../../src/settings-store';
+import { saveSettings, useSettings } from '../../src/settings-store';
 
 const FEATURE_LABELS = [
   ['clapToggle', 'Clap toggle — clap once to turn the camera off, again to come back'],
@@ -37,8 +37,9 @@ function Options() {
   }, []);
 
   const resetDefaults = async () => {
-    const fresh = await loadSettings();
-    await saveSettings({ ...fresh, framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 }, enhancement: 'auto', sites: {} });
+    // Reset EVERYTHING to the true defaults — the old version only
+    // overwrote framing/enhancement/sites and silently kept the rest.
+    await saveSettings({ ...DEFAULT_SETTINGS });
   };
 
   return (
@@ -173,8 +174,20 @@ function Options() {
           <input
             autoFocus
             className="panoq-options__keycapture"
-            placeholder="Press any key"
+            placeholder="Press a key — Esc to cancel"
+            onBlur={() => setPanicCapture(false)}
             onKeyDown={(e) => {
+              // Escape cancels; Tab moves focus away (and ends the
+              // capture); a lone modifier is not a usable panic key.
+              // The old handler swallowed every key, so there was no
+              // way out of the capture without pressing a key.
+              if (e.key === 'Escape' || e.key === 'Tab') {
+                setPanicCapture(false);
+                return;
+              }
+              if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') {
+                return;
+              }
               e.preventDefault();
               void patch({ panicKey: e.code });
               setPanicCapture(false);
