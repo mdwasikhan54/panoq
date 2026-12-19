@@ -7,13 +7,17 @@ import { DEFAULT_SETTINGS, type PanoqSettings } from '@panoq/core';
 
 export const FIREFOX_ADDON_ID = 'panoq@mdwasikhan54.github.io';
 
-/** Badge text: empty while framing is on, OFF while it is paused. */
-export function badgeText(settings: PanoqSettings): string {
+/** Badge text: '!' when the extension has no host access (Firefox
+ * before the user grants it), OFF while framing is paused, empty
+ * while framing is on. */
+export function badgeText(settings: PanoqSettings, hostAccess = true): string {
+  if (!hostAccess) return '!';
   return settings.framing.enabled ? '' : 'OFF';
 }
 
-/** Badge background: Signal Orange while on, grey while paused. */
-export function badgeBackgroundColor(settings: PanoqSettings): string {
+/** Badge background: Signal Orange while on or blocked, grey while paused. */
+export function badgeBackgroundColor(settings: PanoqSettings, hostAccess = true): string {
+  if (!hostAccess) return '#FF5A1F';
   return settings.framing.enabled ? '#FF5A1F' : '#6b7280';
 }
 
