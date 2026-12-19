@@ -42,7 +42,7 @@ describe('badgeBackgroundColor', () => {
         ...DEFAULT_SETTINGS,
         framing: { ...DEFAULT_SETTINGS.framing, enabled: false },
       }),
-    ).toBe('#6b7280');
+    ).toBe('#3A3A3E');
   });
 });
 
