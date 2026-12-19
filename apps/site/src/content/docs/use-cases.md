@@ -1,0 +1,5 @@
+- **Job interviews** — stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.
+- **Online classes and teaching** — move around the whiteboard and the frame follows; point at something and spotlight centres on it.
+- **Streaming and recording** — a framed, enhanced feed with reactions (👍) and a snap vanish for breaks, from any webcam.
+- **Family and friends calls** — look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.
+- **Remote standups** — clap to step away, look away to pause, and never fiddle with camera settings mid-call.
