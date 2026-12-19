@@ -22,6 +22,11 @@ describe('validateSettings', () => {
     expect(validateSettings()).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('keeps a valid backgroundEffect and resets a bad one to off', () => {
+    expect(validateSettings({ backgroundEffect: 'blur' }).backgroundEffect).toBe('blur');
+    expect(validateSettings({ backgroundEffect: 'sparkle' as never }).backgroundEffect).toBe('off');
+  });
+
   it('clamps out-of-range numbers', () => {
     const s = validateSettings({
       framing: { enabled: true, padding: -1, zoom: 9, smoothing: 2 },
