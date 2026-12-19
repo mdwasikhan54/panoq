@@ -91,7 +91,7 @@ import Base from '../layouts/Base.astro';
       <li class="reveal">
         <span class="steps__num" aria-hidden="true">3</span>
         <h3>It frames you</h3>
-        <p>Face tracking runs 10 times a second and the frame follows you — pan, crop, zoom, all smoothed so it never jumps. Tune zoom and smoothing from the popup, or leave it alone.</p>
+        <p>Face tracking runs up to 10 times a second and the frame follows you — pan, crop, zoom, all smoothed so it never jumps. Tune zoom and smoothing from the popup, or leave it alone.</p>
         <a href="/#features">See what it does →</a>
       </li>
     </ol>
@@ -115,7 +115,7 @@ import Base from '../layouts/Base.astro';
       <path d="M 532 128 Q 552 142 572 128" stroke="#0a0a0d" stroke-width="5" fill="none" stroke-linecap="round" />
       <text x="552" y="14" fill="#a1a1aa" font-size="13" text-anchor="middle">What they see</text>
     </svg>
-    <p class="how__caption">Diagram, not a screenshot. Panoq tracks your face 10 times a second and smoothly crops the frame around you — the rest of the room never reaches the call.</p>
+    <p class="how__caption">Diagram, not a screenshot. Panoq tracks your face up to 10 times a second and smoothly crops the frame around you — when no face is visible it falls back to the full frame.</p>
   </section>
 
   <section id="features" class="features reveal">
@@ -168,7 +168,7 @@ import Base from '../layouts/Base.astro';
     <div class="deep__row reveal">
       <div>
         <h3>Auto-framing that follows, never jumps</h3>
-        <p>Face tracking (BlazeFace) reads your position 10 times a second. A One Euro filter eases every move, so the crop glides instead of snapping. Move to the whiteboard, lean back, stand up — the frame follows. More than one person in frame? It widens to fit everyone. Lose the face for a moment and the frame holds, then recentres when you come back.</p>
+        <p>Face tracking (BlazeFace) reads your position up to 10 times a second. A One Euro filter eases every move, so the crop glides instead of snapping. Move to the whiteboard, lean back, stand up — the frame follows. More than one person in frame? It widens to fit everyone. Lose the face for a moment and the frame holds, then recentres when you come back.</p>
         <ul>
           <li>Smooth pan, crop and zoom — no jump cuts</li>
           <li>Multi-face framing when the room has company</li>
@@ -362,7 +362,7 @@ import Base from '../layouts/Base.astro';
           <svg viewBox="0 0 32 32" class="mark mark--firefox"><circle cx="16" cy="16" r="13" fill="#FF7139" /><path d="M16 6c5 2 8 6 8 11a8 8 0 1 1-16 0c0-3 1-5 3-7 0 2 1 3 2 3 0-2 1-5 3-7z" fill="#FFBD4F" /><circle cx="13" cy="17" r="1.4" fill="#20123A" /><circle cx="20" cy="17" r="1.4" fill="#20123A" /></svg>
         </div>
         <h3>Firefox</h3>
-        <p class="install__tag">Free unlisted signing — installs permanently, no public listing.</p>
+        <p class="install__tag">Temporary add-on — reload it each time Firefox restarts.</p>
         <span class="install__badge">v1.0.0</span>
         <ol class="install__steps">
           <li>Download the Firefox ZIP from Releases</li>
@@ -404,6 +404,10 @@ import Base from '../layouts/Base.astro';
         <div class="faq__a"><p>No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.</p></div>
       </div>
       <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Why does it ask for access to every site?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Panoq wraps the camera at the browser level, so it needs host permission on any site where the webcam can open — Meet, Zoom, Teams, Messenger, any site at all. That is the whole point: it works everywhere, not just on a list of sites. Nothing about your browsing, video, or audio ever leaves your device — all processing is on-device.</p></div>
+      </div>
+      <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>Which browsers?</span><span class="faq__plus" aria-hidden="true">+</span></button>
         <div class="faq__a"><p>Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.</p></div>
       </div>
@@ -413,11 +417,11 @@ import Base from '../layouts/Base.astro';
       </div>
       <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>Does it work on mobile?</span><span class="faq__plus" aria-hidden="true">+</span></button>
-        <div class="faq__a"><p>Yes, an Android app (APK from GitHub Releases). No iOS.</p></div>
+        <div class="faq__a"><p>An Android app is in progress — no APK released yet. No iOS.</p></div>
       </div>
       <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>What if it breaks a call?</span><span class="faq__plus" aria-hidden="true">+</span></button>
-        <div class="faq__a"><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></div>
+        <div class="faq__a"><p>It fails safe — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></div>
       </div>
       <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>Does it work in low light?</span><span class="faq__plus" aria-hidden="true">+</span></button>
@@ -433,7 +437,7 @@ import Base from '../layouts/Base.astro';
       </div>
       <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>My laptop is managed — Developer mode is blocked. What now?</span><span class="faq__plus" aria-hidden="true">+</span></button>
-        <div class="faq__a"><p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the signed release build installs permanently.</p></div>
+        <div class="faq__a"><p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the extension loads as a temporary add-on (reload it each Firefox restart).</p></div>
       </div>
       <div class="faq__item">
         <button class="faq__q" type="button" aria-expanded="false"><span>Is the Android app out yet?</span><span class="faq__plus" aria-hidden="true">+</span></button>
