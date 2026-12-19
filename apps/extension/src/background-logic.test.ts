@@ -19,6 +19,10 @@ describe('badgeText', () => {
     expect(badgeText(DEFAULT_SETTINGS)).toBe('');
   });
 
+  it("shows '!' when host access is missing, even while framing is on", () => {
+    expect(badgeText(DEFAULT_SETTINGS, false)).toBe('!');
+  });
+
   it('shows OFF while framing is paused', () => {
     expect(
       badgeText({ ...DEFAULT_SETTINGS, framing: { ...DEFAULT_SETTINGS.framing, enabled: false } }),
@@ -27,6 +31,10 @@ describe('badgeText', () => {
 });
 
 describe('badgeBackgroundColor', () => {
+  it("is Signal Orange when host access is missing", () => {
+    expect(badgeBackgroundColor(DEFAULT_SETTINGS, false)).toBe('#FF5A1F');
+  });
+
   it('is Signal Orange while on, grey while paused', () => {
     expect(badgeBackgroundColor(DEFAULT_SETTINGS)).toBe('#FF5A1F');
     expect(
