@@ -1,0 +1,7 @@
+- **Does it work on Zoom and Teams?** Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.
+- **Is my video uploaded anywhere?** No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.
+- **Which browsers?** Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.
+- **Why isn't it in the Chrome Web Store?** No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.
+- **Does it work on mobile?** Yes, an Android app (APK from GitHub Releases). No iOS.
+- **What if it breaks a call?** It can't — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
+- **Does it work in low light?** The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.
