@@ -47,18 +47,25 @@ export function parseGestureResults(raw: unknown): MobileGestureResult[] {
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) continue;
     const r = item as Record<string, unknown>;
-    if (typeof r.category !== 'string' || typeof r.score !== 'number') continue;
+    // NaN is typeof 'number' — a NaN score or landmark used to pass
+    // straight through and poison the snap, wave and spotlight math.
+    if (typeof r.category !== 'string' || !Number.isFinite(r.score)) continue;
     const landmarks: HandLandmark[] = [];
     if (Array.isArray(r.landmarks)) {
       for (const lm of r.landmarks) {
-        if (Array.isArray(lm) && lm.length >= 2 && typeof lm[0] === 'number' && typeof lm[1] === 'number') {
-          landmarks.push({ x: lm[0], y: lm[1], z: typeof lm[2] === 'number' ? lm[2] : 0 });
+        if (
+          Array.isArray(lm) &&
+          lm.length >= 2 &&
+          Number.isFinite(lm[0]) &&
+          Number.isFinite(lm[1])
+        ) {
+          landmarks.push({ x: lm[0] as number, y: lm[1] as number, z: Number.isFinite(lm[2]) ? (lm[2] as number) : 0 });
         }
       }
     }
     out.push({
       category: r.category,
-      score: r.score,
+      score: r.score as number,
       handedness: typeof r.handedness === 'string' ? r.handedness : 'Unknown',
       landmarks,
     });
