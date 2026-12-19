@@ -13,6 +13,7 @@
     "@panoq/core": "workspace:*",
     "@shopify/react-native-skia": "1.5.10",
     "expo": "~52.0.0",
+    "expo-av": "~15.0.0",
     "expo-dev-client": "~5.0.0",
     "expo-file-system": "~18.0.0",
     "expo-media-library": "~17.0.0",
