@@ -92,6 +92,19 @@ describe('bicubicWeights', () => {
 });
 
 describe('FRAGMENT_SHADER', () => {
+  it('sharpen kernel keeps a flat region unchanged', () => {
+    // The sharpen block subtracts the 8 neighbours (each * -1.0) from
+    // the centre times its weight. For a flat region (all samples = c)
+    // the result must be c, so the centre weight must be neighbours + 1.
+    // A weight of 5 used to send flat areas to -3c, which clamped to
+    // black — the posterised look Wasi caught live on Meet (v1.0.1).
+    const sharpen = FRAGMENT_SHADER.split('if (uSharpen > 0.001)')[1]!.split('c = mix(c, sum, uSharpen)')[0]!;
+    const centre = Number(sharpen.match(/vec4 sum = c \* ([0-9.]+)/)![1]);
+    const neighbours = (sharpen.match(/\* -1\.0/g) ?? []).length;
+    expect(neighbours).toBe(8);
+    expect(centre).toBe(neighbours + 1);
+  });
+
   it('samples bicubic and exposes every enhancement uniform', () => {
     expect(FRAGMENT_SHADER).toContain('textureBicubic');
     expect(FRAGMENT_SHADER).toContain('uniform float uGain');

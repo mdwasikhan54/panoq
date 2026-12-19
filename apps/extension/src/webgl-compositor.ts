@@ -162,7 +162,11 @@ void main() {
     c = mix(c, avg / 9.0, uDenoise);
   }
   if (uSharpen > 0.001) {
-    vec4 sum = c * 5.0;
+    // 3x3 Laplacian sharpen: the centre weight must be neighbours + 1
+    // (9 for the 8 neighbours) so a flat region stays unchanged
+    // (9c - 8c = c). The old weight 5 sent flat areas to -3c, which
+    // clamped to black — the posterised, cartoon look on a live call.
+    vec4 sum = c * 9.0;
     sum += texture(uTexture, vTexCoord + vec2(-uTexel.x, -uTexel.y)) * -1.0;
     sum += texture(uTexture, vTexCoord + vec2( 0.0,      -uTexel.y)) * -1.0;
     sum += texture(uTexture, vTexCoord + vec2( uTexel.x, -uTexel.y)) * -1.0;
