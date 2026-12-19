@@ -104,6 +104,7 @@ export class FramingPipeline {
   private degradation: DegradationLevel = 0;
   private lastFps = 0;
   private lastBenchmarkAt = 0;
+  private lastDiagAt = 0;
   private raf = 0;
   private running = false;
 
@@ -377,6 +378,28 @@ export class FramingPipeline {
       const snap = this.benchmark.snapshot(this.lastFps);
       this.degradation = degradationFor(snap);
       this.benchmark.reset();
+    }
+    // Publish live health for the popup diagnostics (read by the
+    // bridge from <html data-panoq-diag>): whether the inference host
+    // answered, its last error, faces seen, fps and degradation rung.
+    // A dead tracker used to fail silently; now it is visible.
+    if (now - this.lastDiagAt >= 2000) {
+      this.lastDiagAt = now;
+      try {
+        const st = this.deps.tracker.getStatus?.();
+        document.documentElement.dataset.panoqDiag = JSON.stringify({
+          trackerReady: st?.ready ?? false,
+          trackerError: st?.lastError ?? null,
+          detects: st?.detects ?? 0,
+          detectTimeouts: st?.detectTimeouts ?? 0,
+          faces: this.lastDetections.length,
+          fps: this.lastFps,
+          degradation: this.degradation,
+          lookAway: this.lookAwayActive,
+        });
+      } catch {
+        // Never break the loop on diagnostics.
+      }
     }
     // Look-away mute: a sustained absence mutes the video; the face
     // coming back resumes it. Gated on the feature toggle.
