@@ -15,9 +15,63 @@ import Base from '../layouts/Base.astro';
       <a class="button button--secondary" href="https://github.com/mdwasikhan54/panoq">View on GitHub</a>
     </div>
     <p class="hero__status">In active development — extension + Android app, built together.</p>
+
+    <div class="hero__demo" aria-label="Animated demo: Panoq follows your face and outputs a centred frame">
+      <figure class="demo demo--wide">
+        <figcaption>Your camera — the whole room</figcaption>
+        <div class="demo__stage">
+          <div class="demo__room demo__room--window" aria-hidden="true"></div>
+          <div class="demo__room demo__room--lamp" aria-hidden="true"></div>
+          <div class="demo__room demo__room--shelf" aria-hidden="true"></div>
+          <svg id="demoFace" class="demo__face" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="38" r="28" fill="#2e2e36" />
+            <circle cx="30" cy="34" r="3.5" fill="#0a0a0d" />
+            <circle cx="50" cy="34" r="3.5" fill="#0a0a0d" />
+            <path d="M 30 50 Q 40 58 50 50" stroke="#0a0a0d" stroke-width="4" fill="none" stroke-linecap="round" />
+          </svg>
+          <div id="demoBox" class="demo__box" aria-hidden="true"><span>You</span></div>
+        </div>
+      </figure>
+      <div class="demo__arrow" aria-hidden="true">→</div>
+      <figure class="demo demo--out">
+        <figcaption>What they see</figcaption>
+        <div class="demo__stage demo__stage--out">
+          <svg id="outFace" class="demo__face demo__face--out" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="38" r="28" fill="#2e2e36" />
+            <circle cx="30" cy="34" r="3.5" fill="#0a0a0d" />
+            <circle cx="50" cy="34" r="3.5" fill="#0a0a0d" />
+            <path d="M 30 50 Q 40 58 50 50" stroke="#0a0a0d" stroke-width="4" fill="none" stroke-linecap="round" />
+          </svg>
+        </div>
+      </figure>
+    </div>
   </section>
 
-  <section class="how">
+  <section class="marquee" aria-label="Works on every video-call site">
+    <div class="marquee__track">
+      <span>Google Meet</span><span class="marquee__star">✦</span>
+      <span>Zoom</span><span class="marquee__star">✦</span>
+      <span>Teams</span><span class="marquee__star">✦</span>
+      <span>Messenger</span><span class="marquee__star">✦</span>
+      <span>WhatsApp Web</span><span class="marquee__star">✦</span>
+      <span>OmeTV</span><span class="marquee__star">✦</span>
+      <span aria-hidden="true">Google Meet</span><span class="marquee__star" aria-hidden="true">✦</span>
+      <span aria-hidden="true">Zoom</span><span class="marquee__star" aria-hidden="true">✦</span>
+      <span aria-hidden="true">Teams</span><span class="marquee__star" aria-hidden="true">✦</span>
+      <span aria-hidden="true">Messenger</span><span class="marquee__star" aria-hidden="true">✦</span>
+      <span aria-hidden="true">WhatsApp Web</span><span class="marquee__star" aria-hidden="true">✦</span>
+      <span aria-hidden="true">OmeTV</span><span class="marquee__star" aria-hidden="true">✦</span>
+    </div>
+  </section>
+
+  <section class="stats reveal" aria-label="Panoq at a glance">
+    <div class="stat"><strong>100%</strong><span>on-device</span></div>
+    <div class="stat"><strong>0</strong><span>uploads</span></div>
+    <div class="stat"><strong>720p</strong><span>output</span></div>
+    <div class="stat"><strong>6</strong><span>fun gestures</span></div>
+  </section>
+
+  <section class="how reveal">
     <h2>How auto-framing works</h2>
     <svg class="how__diagram" viewBox="0 0 640 240" role="img" aria-label="Diagram: the camera frame with the crop box Panoq outputs">
       <rect x="8" y="24" width="360" height="200" rx="12" fill="#1a1a1f" stroke="#3a3a42" />
@@ -25,9 +79,9 @@ import Base from '../layouts/Base.astro';
       <circle cx="172" cy="102" r="6" fill="#0a0a0d" />
       <circle cx="204" cy="102" r="6" fill="#0a0a0d" />
       <path d="M 168 128 Q 188 142 208 128" stroke="#0a0a0d" stroke-width="5" fill="none" stroke-linecap="round" />
-      <rect x="108" y="44" width="160" height="160" rx="8" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-dasharray="10 6" />
+      <rect class="how__crop" x="108" y="44" width="160" height="160" rx="8" fill="none" stroke="#ff5a1f" stroke-width="3" stroke-dasharray="10 6" />
       <text x="188" y="14" fill="#a1a1aa" font-size="13" text-anchor="middle">Your camera — the whole room</text>
-      <text x="430" y="118" fill="#ff5a1f" font-size="28" text-anchor="middle">→</text>
+      <text class="how__arrow" x="430" y="118" fill="#ff5a1f" font-size="28" text-anchor="middle">→</text>
       <rect x="472" y="44" width="160" height="160" rx="8" fill="#1a1a1f" stroke="#ff5a1f" stroke-width="2" />
       <circle cx="552" cy="110" r="42" fill="#2e2e36" />
       <circle cx="536" cy="102" r="6" fill="#0a0a0d" />
@@ -38,39 +92,83 @@ import Base from '../layouts/Base.astro';
     <p class="how__caption">Diagram, not a screenshot. Panoq tracks your face 10 times a second and smoothly crops the frame around you — the rest of the room never reaches the call.</p>
   </section>
 
-  <section id="features" class="features">
+  <section id="features" class="features reveal">
     <h2>What Panoq does</h2>
     <div class="features__grid">
-      <article><h3>Auto-framing</h3><p>Face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps.</p></article>
-      <article><h3>Video enhancement</h3><p>1080p capture, 720p output, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.</p></article>
-      <article><h3>Clap toggle</h3><p>Clap once to turn the camera off, clap again to come back.</p></article>
-      <article><h3>Snap vanish</h3><p>Snap your fingers and dissolve out of frame in particles, then reappear.</p></article>
-      <article><h3>Wave to pan</h3><p>Wave to re-centre the frame on you. Thumbs-up, look-away mute and spotlight included.</p></article>
-      <article><h3>Panic key</h3><p>One keypress, instantly raw camera. No processing, no trace.</p></article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="10" r="3" /><path d="M7 18c.6-2.4 2.6-3.6 5-3.6s4.4 1.2 5 3.6" /></svg>
+        </span>
+        <h3>Auto-framing</h3><p>Face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps.</p>
+      </article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z" /><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" /></svg>
+        </span>
+        <h3>Video enhancement</h3><p>1080p capture, 720p output, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.</p>
+      </article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg>
+        </span>
+        <h3>Clap toggle</h3><p>Clap once to turn the camera off, clap again to come back.</p>
+      </article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="14" r="1.6" /><circle cx="11" cy="9" r="1.6" /><circle cx="11" cy="17" r="1.6" /><path d="M17 4l.9 2.1L20 7l-2.1.9L17 10l-.9-2.1L14 7l2.1-.9z" /></svg>
+        </span>
+        <h3>Snap vanish</h3><p>Snap your fingers and dissolve out of frame in particles, then reappear.</p>
+      </article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
+        </span>
+        <h3>Wave to pan</h3><p>Wave to re-centre the frame on you. Thumbs-up, look-away mute and spotlight included.</p>
+      </article>
+      <article class="reveal">
+        <span class="feature__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z" /></svg>
+        </span>
+        <h3>Panic key</h3><p>One keypress, instantly raw camera. No processing, no trace.</p>
+      </article>
     </div>
   </section>
 
-  <section id="install" class="install">
+  <section class="fun reveal">
+    <h2>Fun built in</h2>
+    <ul class="fun__chips">
+      <li>Clap toggle</li>
+      <li>Snap vanish</li>
+      <li>Wave to pan</li>
+      <li>Thumbs-up</li>
+      <li>Look-away mute</li>
+      <li>Palm shield</li>
+      <li>Spotlight</li>
+      <li>Photo booth</li>
+    </ul>
+  </section>
+
+  <section id="install" class="install reveal">
     <h2>Install</h2>
     <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
     <div class="install__grid">
-      <article><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
-      <article><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
-      <article><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/install/android/">Android guide →</a></article>
+      <article class="reveal"><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
+      <article class="reveal"><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
+      <article class="reveal"><h3>Android</h3><p>APK from GitHub Releases, from prerelease 4.</p><a href="/install/android/">Android guide →</a></article>
     </div>
   </section>
 
-  <section id="use-cases" class="use-cases">
+  <section id="use-cases" class="use-cases reveal">
     <h2>Where it helps</h2>
     <div class="features__grid">
-      <article><h3>Job interviews</h3><p>Stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.</p></article>
-      <article><h3>Online classes</h3><p>Move around the whiteboard and the frame follows; point at something and spotlight centres on it.</p></article>
-      <article><h3>Streaming &amp; recording</h3><p>A framed, enhanced feed with reactions and a snap vanish for breaks, from any webcam.</p></article>
-      <article><h3>Family calls</h3><p>Look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.</p></article>
+      <article class="reveal"><h3>Job interviews</h3><p>Stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.</p></article>
+      <article class="reveal"><h3>Online classes</h3><p>Move around the whiteboard and the frame follows; point at something and spotlight centres on it.</p></article>
+      <article class="reveal"><h3>Streaming &amp; recording</h3><p>A framed, enhanced feed with reactions and a snap vanish for breaks, from any webcam.</p></article>
+      <article class="reveal"><h3>Family calls</h3><p>Look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.</p></article>
     </div>
   </section>
 
-  <section id="faq" class="faq">
+  <section id="faq" class="faq reveal">
     <h2>Questions</h2>
     <article><h3>Does it work on Zoom and Teams?</h3><p>Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.</p></article>
     <article><h3>Is my video uploaded anywhere?</h3><p>No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.</p></article>
@@ -80,14 +178,22 @@ import Base from '../layouts/Base.astro';
     <article><h3>What if it breaks a call?</h3><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></article>
   </section>
 
-  <section class="privacy">
+  <section class="privacy reveal">
     <h2>Private by design</h2>
     <p>Face tracking, enhancement and effects all run on your device. No backend, no telemetry, no video leaving your machine — ever. Read the full <a href="/privacy/">privacy policy</a>.</p>
   </section>
 </Base>
 
 <style>
-  .hero { padding: 64px 0 48px; }
+  .hero { position: relative; padding: 64px 0 48px; }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -60px -10% auto;
+    height: 460px;
+    background: radial-gradient(closest-side, rgba(255, 90, 31, 0.16), transparent);
+    pointer-events: none;
+  }
   .hero__eyebrow {
     color: var(--primary);
     font: 600 13px/1 "JetBrains Mono", monospace;
@@ -100,7 +206,10 @@ import Base from '../layouts/Base.astro';
     font: 700 56px/1.05 "DotGothic16", monospace;
     letter-spacing: 0.01em;
   }
-  h1 span { color: var(--primary); }
+  h1 span {
+    color: var(--primary);
+    text-shadow: 0 0 32px rgba(255, 90, 31, 0.45);
+  }
   .hero__lede { max-width: 620px; margin: 0 0 32px; color: var(--muted); font-size: 18px; }
   .hero__actions { display: flex; gap: 12px; flex-wrap: wrap; }
   .hero__status { margin: 20px 0 0; color: var(--muted); font-size: 14px; }
@@ -112,9 +221,129 @@ import Base from '../layouts/Base.astro';
     border-radius: 999px;
     font-weight: 600;
     text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
-  .button--primary { background: var(--primary); color: var(--onPrimary); }
+  .button:hover { transform: translateY(-2px) scale(1.02); }
+  .button--primary {
+    background: var(--primary);
+    color: var(--onPrimary);
+    box-shadow: 0 0 0 rgba(255, 90, 31, 0);
+  }
+  .button--primary:hover { box-shadow: 0 8px 28px rgba(255, 90, 31, 0.45); }
   .button--secondary { background: var(--surfaceContainer); color: var(--text); }
+  .button--secondary:hover { box-shadow: 0 8px 24px rgba(255, 255, 255, 0.08); }
+
+  /* ---- Live hero demo: room frame + framed output ---- */
+  .hero__demo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .demo { margin: 0; flex: 1 1 auto; min-width: 0; }
+  .demo figcaption {
+    font: 600 12px/1.4 "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .demo__stage {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--outline);
+    background: linear-gradient(160deg, #17171c 0%, #101014 100%);
+  }
+  .demo--out { flex: 0 0 220px; }
+  .demo__stage--out {
+    border-color: var(--primary);
+    box-shadow: 0 0 32px rgba(255, 90, 31, 0.18);
+  }
+  .demo__room { position: absolute; border-radius: 8px; }
+  .demo__room--window {
+    top: 24px; left: 24px;
+    width: 84px; height: 64px;
+    background: linear-gradient(180deg, #23232c, #191920);
+    border: 1px solid #2c2c34;
+  }
+  .demo__room--lamp {
+    top: 28px; right: 28px;
+    width: 14px; height: 14px;
+    background: #ffb37a;
+    border-radius: 50%;
+    box-shadow: 0 0 24px 8px rgba(255, 179, 122, 0.35);
+  }
+  .demo__room--shelf {
+    bottom: 28px; left: 30px;
+    width: 120px; height: 8px;
+    background: #23232c;
+  }
+  .demo__face {
+    position: absolute;
+    left: calc(50% - 40px);
+    top: 56px;
+    width: 80px;
+    height: 80px;
+    will-change: transform;
+  }
+  .demo__face--out { top: 60px; }
+  .demo__box {
+    position: absolute;
+    left: calc(50% - 72px);
+    top: 40px;
+    width: 144px;
+    height: 128px;
+    border: 2px dashed var(--primary);
+    border-radius: 10px;
+    will-change: transform;
+  }
+  .demo__box span {
+    position: absolute;
+    top: -11px;
+    left: 10px;
+    background: var(--primary);
+    color: var(--onPrimary);
+    font: 600 11px/1 "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 999px;
+  }
+  .demo__arrow {
+    flex: 0 0 auto;
+    font-size: 28px;
+    color: var(--primary);
+    animation: arrownudge 1.6s ease-in-out infinite;
+  }
+
+  /* ---- Stats strip ---- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 40px 0 8px;
+  }
+  .stat {
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 20px 12px;
+  }
+  .stat strong {
+    display: block;
+    font: 700 32px/1.1 "DotGothic16", monospace;
+    color: var(--primary);
+  }
+  .stat span {
+    display: block;
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
   h2 { font: 700 28px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
   .features__grid, .install__grid {
     display: grid;
@@ -126,10 +355,62 @@ import Base from '../layouts/Base.astro';
     border: 1px solid var(--outline);
     border-radius: 16px;
     padding: 20px;
+    transition: opacity 0.7s ease, transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .features__grid article:hover, .install__grid article:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+    box-shadow: 0 12px 32px rgba(255, 90, 31, 0.16);
   }
   .features__grid h3, .install__grid h3 { margin: 0 0 8px; font-size: 17px; }
   .features__grid p, .install__grid p { margin: 0; color: var(--muted); font-size: 15px; }
   .install__grid a { display: inline-block; margin-top: 12px; }
+  .feature__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--surfaceContainer);
+    border: 1px solid var(--outline);
+    color: var(--primary);
+  }
+  .feature__icon svg { width: 26px; height: 26px; }
+  .features__grid article:nth-child(2) { transition-delay: 0.06s; }
+  .features__grid article:nth-child(3) { transition-delay: 0.12s; }
+  .features__grid article:nth-child(4) { transition-delay: 0.18s; }
+  .features__grid article:nth-child(5) { transition-delay: 0.24s; }
+  .features__grid article:nth-child(6) { transition-delay: 0.3s; }
+  .install__grid article:nth-child(2) { transition-delay: 0.08s; }
+  .install__grid article:nth-child(3) { transition-delay: 0.16s; }
+
+  /* ---- Fun strip ---- */
+  .fun__chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+  .fun__chips li {
+    border: 1px solid var(--outline);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .fun__chips li:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(255, 90, 31, 0.2);
+  }
+
   .privacy p { max-width: 620px; color: var(--muted); }
   .how__diagram { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0 12px; }
   .how__caption { max-width: 620px; color: var(--muted); font-size: 14px; }
@@ -140,5 +421,10 @@ import Base from '../layouts/Base.astro';
   @media (max-width: 640px) {
     h1 { font-size: 40px; }
     .hero { padding: 40px 0 32px; }
+    .hero__demo { flex-direction: column; align-items: stretch; }
+    .demo--out { flex-basis: auto; }
+    .demo__arrow { animation: none; transform: rotate(90deg); align-self: center; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .demo__stage { height: 180px; }
   }
 </style>
