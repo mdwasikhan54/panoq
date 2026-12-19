@@ -22,15 +22,29 @@ function Popup() {
   const [settings, patch] = useSettings();
   const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
   const [hostAccess, setHostAccess] = useState<boolean | null>(null);
+  // The popup's own location is chrome-extension://<id>/… — its
+  // hostname is the extension id, not the site. The per-site toggle
+  // used to read/write settings.sites[<extension-id>], a key nothing
+  // ever reads, so it did nothing. Read the active tab instead.
+  const [host, setHost] = useState('');
 
   useEffect(() => {
     void hasHostAccess().then(setHostAccess);
+    chrome.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => {
+        try {
+          if (tab?.url) setHost(new URL(tab.url).hostname);
+        } catch {
+          // Non-web tab — leave the site toggle on the default.
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
   const grantHostAccess = async () => {
     setHostAccess(await requestHostAccess());
   };
-  const host = location.hostname;
   const siteOn = settings.sites[host] ?? true;
 
   const takePhoto = async () => {
@@ -48,6 +62,17 @@ function Popup() {
   };
 
   const copyDiagnostics = async () => {
+    // Page diagnostics: the content-script bridge answers with the
+    // MAIN-world pipeline's live health (tracker ready? last error?
+    // faces seen?) — the one thing that tells a dead tracker apart
+    // from a working one. Fail-open: null when the tab has no script.
+    let page: unknown = null;
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) page = await chrome.tabs.sendMessage(tab.id, { type: 'panoq-diag' });
+    } catch {
+      // No content script on this tab — page diagnostics stay null.
+    }
     const diagnostics = {
       version: PANOQ_VERSION,
       settings,
@@ -59,6 +84,7 @@ function Popup() {
           return false;
         }
       })(),
+      page,
     };
     await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
   };
