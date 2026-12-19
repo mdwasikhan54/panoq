@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { computeUVRect, DEFAULT_COMPOSITOR, isWebGL2Supported } from './webgl-compositor';
+import {
+  bicubicWeights,
+  computeOutputSize,
+  computeUVRect,
+  DEFAULT_COMPOSITOR,
+  DEFAULT_ENHANCEMENT,
+  FRAGMENT_SHADER,
+  isWebGL2Supported,
+} from './webgl-compositor';
 
 describe('computeUVRect', () => {
   it('maps the full frame to the whole texture', () => {
@@ -13,14 +21,85 @@ describe('computeUVRect', () => {
   });
 });
 
+describe('computeOutputSize', () => {
+  it('fits 1080p into 1280x720', () => {
+    expect(computeOutputSize(1920, 1080)).toEqual({ width: 1280, height: 720 });
+  });
+
+  it('fits a portrait phone frame', () => {
+    expect(computeOutputSize(1080, 1920)).toEqual({ width: 406, height: 720 });
+  });
+
+  it('keeps a square frame square', () => {
+    expect(computeOutputSize(720, 720)).toEqual({ width: 720, height: 720 });
+  });
+
+  it('fits 4:3 and never upscales', () => {
+    expect(computeOutputSize(1440, 1080)).toEqual({ width: 960, height: 720 });
+    expect(computeOutputSize(640, 480)).toEqual({ width: 640, height: 480 });
+  });
+
+  it('fits inside a smaller box for the degradation ladder', () => {
+    expect(computeOutputSize(1920, 1080, 854, 480)).toEqual({ width: 854, height: 480 });
+    // Portrait: the long edge, not the width, is capped.
+    expect(computeOutputSize(1080, 1920, 854, 480)).toEqual({ width: 270, height: 480 });
+  });
+
+  it('returns even dimensions', () => {
+    const size = computeOutputSize(1000, 999);
+    expect(size.width % 2).toBe(0);
+    expect(size.height % 2).toBe(0);
+  });
+});
+
+describe('bicubicWeights', () => {
+  it('sums to 1 for any offset', () => {
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const sum = bicubicWeights(t).reduce((a, b) => a + b, 0);
+      expect(sum).toBeCloseTo(1, 10);
+    }
+  });
+
+  it('is a gentle smooth at t=0 and symmetric at t=0.5', () => {
+    // B-spline: t=0 -> [1/6, 4/6, 1/6, 0]; t=0.5 -> [1/48, 23/48, 23/48, 1/48].
+    const zero = bicubicWeights(0);
+    expect(zero[0]).toBeCloseTo(1 / 6, 10);
+    expect(zero[1]).toBeCloseTo(4 / 6, 10);
+    expect(zero[2]).toBeCloseTo(1 / 6, 10);
+    expect(zero[3]).toBeCloseTo(0, 10);
+    const half = bicubicWeights(0.5);
+    expect(half[0]).toBeCloseTo(1 / 48, 10);
+    expect(half[1]).toBeCloseTo(23 / 48, 10);
+    expect(half[2]).toBeCloseTo(23 / 48, 10);
+    expect(half[3]).toBeCloseTo(1 / 48, 10);
+  });
+});
+
+describe('FRAGMENT_SHADER', () => {
+  it('samples bicubic and exposes every enhancement uniform', () => {
+    expect(FRAGMENT_SHADER).toContain('textureBicubic');
+    expect(FRAGMENT_SHADER).toContain('uniform float uGain');
+    expect(FRAGMENT_SHADER).toContain('uniform float uGamma');
+    expect(FRAGMENT_SHADER).toContain('uniform vec3 uWhiteBalance');
+    expect(FRAGMENT_SHADER).toContain('uniform float uDenoise');
+    expect(FRAGMENT_SHADER).toContain('uniform float uSharpen');
+    expect(FRAGMENT_SHADER).toContain('uniform float uWipe');
+    expect(FRAGMENT_SHADER).toContain('gl_FragCoord');
+  });
+});
+
 describe('isWebGL2Supported', () => {
   it('returns false without a DOM', () => {
     expect(isWebGL2Supported()).toBe(false);
   });
 });
 
-describe('DEFAULT_COMPOSITOR', () => {
-  it('outputs 720p with sharpen off', () => {
-    expect(DEFAULT_COMPOSITOR).toEqual({ outputWidth: 1280, outputHeight: 720, sharpen: false });
+describe('defaults', () => {
+  it('outputs 720p', () => {
+    expect(DEFAULT_COMPOSITOR).toEqual({ outputWidth: 1280, outputHeight: 720 });
+  });
+
+  it('enhancement defaults are neutral', () => {
+    expect(DEFAULT_ENHANCEMENT).toEqual({ gain: 1, gamma: 1, whiteBalance: [1, 1, 1], denoise: 0, sharpen: 0 });
   });
 });
