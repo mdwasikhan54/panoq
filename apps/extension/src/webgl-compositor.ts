@@ -76,15 +76,19 @@ export function bicubicWeights(t: number): [number, number, number, number] {
 }
 
 /**
- * UV rect for a crop. GL texture V is flipped vs video Y (video origin is
- * top-left, GL origin is bottom-left), so v0 maps the crop's bottom edge.
- * Returns [u0, v0, u1, v1].
+ * UV rect for a crop. texImage2D uploads the source's first row (its TOP
+ * row) to texture v=0, so v=0 is the source top and v=1 the source bottom.
+ * The quad maps (-1,-1) to (u0, v0) and (-1,1) to (u0, v1), so the viewport
+ * bottom must sample the crop's BOTTOM edge and the viewport top its TOP
+ * edge: v0 = (crop.y + crop.height) / frameHeight, v1 = crop.y / frameHeight.
+ * Returns [u0, v0, u1, v1]. (The old formula used 1 - y, which assumed v=0
+ * was the bottom — it is not — and drew every frame upside down.)
  */
 export function computeUVRect(crop: Rect, frameWidth: number, frameHeight: number): [number, number, number, number] {
   const u0 = crop.x / frameWidth;
   const u1 = (crop.x + crop.width) / frameWidth;
-  const v0 = 1 - (crop.y + crop.height) / frameHeight;
-  const v1 = 1 - crop.y / frameHeight;
+  const v0 = (crop.y + crop.height) / frameHeight;
+  const v1 = crop.y / frameHeight;
   return [u0, v0, u1, v1];
 }
 
@@ -192,6 +196,14 @@ export function isWebGL2Supported(): boolean {
   }
 }
 
+/**
+ * Full-viewport quad for drawOverlay: (x, y, u, v) per corner.
+ * Same V convention as computeUVRect — the source's top row is at v=0, so
+ * the viewport BOTTOM (y=-1) samples v=1 and the viewport TOP (y=1) v=0.
+ * The naive 0,0 -> 1,1 mapping draws every overlay upside down.
+ */
+export const OVERLAY_QUAD = new Float32Array([-1, -1, 0, 1, 1, -1, 1, 1, -1, 1, 0, 0, 1, 1, 1, 0]);
+
 export class WebGLCompositor {
   private gl: WebGL2RenderingContext;
   private program: WebGLProgram;
@@ -295,8 +307,7 @@ export class WebGLCompositor {
       gl.uniform1f(this.sharpenLoc, 0);
       gl.uniform1f(this.wipeLoc, -1);
       gl.uniform1f(this.outputWidthLoc, w);
-      const quad = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
-      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, OVERLAY_QUAD, gl.STATIC_DRAW);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       return gl.getError() === gl.NO_ERROR;
     } catch {
