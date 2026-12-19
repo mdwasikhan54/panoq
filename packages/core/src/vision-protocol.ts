@@ -62,10 +62,44 @@ export interface GestureError {
   message: string;
 }
 
-export type HostMessage = DetectResult | DetectError | GestureResultMsg | GestureError | HostReady;
+/** One segmentation: the person-confidence mask (0..1 per pixel). */
+export interface SegmentResult {
+  mask: Float32Array;
+  width: number;
+  height: number;
+}
+
+export interface SegmentRequest {
+  type: 'panoq-segment';
+  id: number;
+  bitmap: ImageBitmap;
+}
+
+export interface SegmentResultMsg {
+  type: 'panoq-segment-result';
+  id: number;
+  mask: Float32Array;
+  width: number;
+  height: number;
+}
+
+export interface SegmentError {
+  type: 'panoq-segment-error';
+  id: number;
+  message: string;
+}
+
+export type HostMessage =
+  | DetectResult
+  | DetectError
+  | GestureResultMsg
+  | GestureError
+  | SegmentResultMsg
+  | SegmentError
+  | HostReady;
 
 export interface VisionTransport {
-  postMessage: (msg: DetectRequest | GestureRequest, transfer: Transferable[]) => void;
+  postMessage: (msg: DetectRequest | GestureRequest | SegmentRequest, transfer: Transferable[]) => void;
   addListener: (fn: (msg: HostMessage) => void) => void;
 }
 
@@ -73,7 +107,10 @@ export class VisionClient {
   private nextId = 1;
   private pending = new Map<
     number,
-    { resolve: (result: FaceBox[] | GestureResult[] | null) => void; timer: ReturnType<typeof setTimeout> }
+    {
+      resolve: (result: FaceBox[] | GestureResult[] | SegmentResult | null) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }
   >();
 
   constructor(
@@ -93,6 +130,19 @@ export class VisionClient {
       }, this.timeoutMs);
       this.pending.set(id, { resolve: (r) => resolve(r as FaceBox[] | null), timer });
       this.transport.postMessage({ type: 'panoq-detect', id, bitmap }, [bitmap]);
+    });
+  }
+
+  /** Send one frame for person segmentation. Resolves null on timeout or error. */
+  segment(bitmap: ImageBitmap): Promise<SegmentResult | null> {
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        resolve(null);
+      }, this.timeoutMs);
+      this.pending.set(id, { resolve: (r) => resolve(r as SegmentResult | null), timer });
+      this.transport.postMessage({ type: 'panoq-segment', id, bitmap }, [bitmap]);
     });
   }
 
@@ -117,6 +167,8 @@ export class VisionClient {
     this.pending.delete(msg.id);
     if (msg.type === 'panoq-detect-result') p.resolve(msg.boxes);
     else if (msg.type === 'panoq-gesture-result') p.resolve(msg.gestures);
+    else if (msg.type === 'panoq-segment-result')
+      p.resolve({ mask: msg.mask, width: msg.width, height: msg.height });
     else p.resolve(null);
   }
 }
