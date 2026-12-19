@@ -44,3 +44,12 @@
   font: inherit;
 }
 .panoq-options__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.panoq-options__footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--panoq-outline-variant);
+  color: var(--panoq-text-muted);
+  font-size: 13px;
+}
+.panoq-options__footer a { color: var(--panoq-primary); text-decoration: none; }
+.panoq-options__footer a:hover { text-decoration: underline; }
+.panoq-options__credit { display: block; margin-top: 4px; }
