@@ -13,6 +13,7 @@ const FEATURE_LABELS = [
   ['thumbsUp', 'Thumbs-up reaction'],
   ['lookAwayMute', 'Look-away mute — turn away and the camera pauses'],
   ['palmShield', 'Palm shield — hold your palm up to hide the video'],
+  ['photoBooth', 'Photo booth — capture the framed video as a PNG'],
   ['spotlight', 'Spotlight — point the frame where you want it'],
 ] as const;
 
