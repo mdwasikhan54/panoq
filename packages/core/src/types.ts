@@ -44,6 +44,10 @@ export interface FramingSettings {
 
 export type EnhancementPreset = 'off' | 'auto' | 'low-light' | 'crisp';
 
+/** Background effect: blur, dim or replace the background behind the
+ *  person, using the same segmenter mask as snap vanish. */
+export type BackgroundEffect = 'off' | 'blur' | 'dim' | 'replace';
+
 export interface FeatureFlags {
   clapToggle: boolean;
   snapVanish: boolean;
@@ -58,6 +62,7 @@ export interface FeatureFlags {
 export interface PanoqSettings {
   framing: FramingSettings;
   enhancement: EnhancementPreset;
+  backgroundEffect: BackgroundEffect;
   features: FeatureFlags;
   /** KeyboardEvent.code for the panic key (instant OFF). */
   panicKey: string;
@@ -68,6 +73,7 @@ export interface PanoqSettings {
 export const DEFAULT_SETTINGS: PanoqSettings = {
   framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 },
   enhancement: 'auto',
+  backgroundEffect: 'off',
   features: {
     clapToggle: true,
     snapVanish: true,
@@ -101,6 +107,9 @@ export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSet
     enhancement: ['off', 'auto', 'low-light', 'crisp'].includes(partial.enhancement ?? '')
       ? (partial.enhancement as EnhancementPreset)
       : DEFAULT_SETTINGS.enhancement,
+    backgroundEffect: ['off', 'blur', 'dim', 'replace'].includes(partial.backgroundEffect ?? '')
+      ? (partial.backgroundEffect as BackgroundEffect)
+      : DEFAULT_SETTINGS.backgroundEffect,
     features,
     panicKey: typeof partial.panicKey === 'string' && partial.panicKey.length > 0 ? partial.panicKey : DEFAULT_SETTINGS.panicKey,
     sites:
