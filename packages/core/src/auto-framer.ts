@@ -4,7 +4,7 @@
 // then ease back to the full frame (so a blink or a brief turn-away
 // never makes the picture jump). Smoothing 0..0.95 maps to the One
 // Euro min-cutoff: 0 is responsive (~2.2 Hz), 0.95 is very calm (~0.3 Hz).
-import { clampRectToFrame, computeTargetRect, unionBox, type FrameSize, type Rect } from './framing';
+import { clampRectToFrame, computeTargetRect, fitAspect, fitInsideFrame, unionBox, type FrameSize, type Rect } from './framing';
 import { RectOneEuro } from './one-euro';
 import type { Detection } from './types';
 
@@ -68,10 +68,16 @@ export class AutoFramer {
         outputAspect: this.opts.outputAspect,
       });
       this.lastTarget = target;
-      // The filter smooths each component independently, so x can lag
-      // while width moves fast and the rect overshoots the frame edge
-      // by a few pixels. Re-clamp every output.
-      return clampRectToFrame(this.rectFilter.filter(target, now), this.opts.frame);
+      // The filter smooths each component independently, so the
+      // filtered rect's aspect drifts off the output aspect while it
+      // moves — and the compositor stretches the crop to the full
+      // output, so the picture would warp. Re-fit the aspect (and
+      // shrink proportionally if it no longer fits), then re-clamp,
+      // on every output.
+      return clampRectToFrame(
+        fitInsideFrame(fitAspect(this.rectFilter.filter(target, now), this.opts.outputAspect), this.opts.frame),
+        this.opts.frame,
+      );
     }
     if (this.lostSince === null) this.lostSince = now;
     const lostMs = (now - this.lostSince) * 1000;
@@ -79,7 +85,10 @@ export class AutoFramer {
       lostMs < this.opts.lostGraceMs
         ? this.lastTarget
         : { x: 0, y: 0, width: this.opts.frame.width, height: this.opts.frame.height };
-    return clampRectToFrame(this.rectFilter.filter(target, now), this.opts.frame);
+    return clampRectToFrame(
+      fitInsideFrame(fitAspect(this.rectFilter.filter(target, now), this.opts.outputAspect), this.opts.frame),
+      this.opts.frame,
+    );
   }
 
   reset(): void {

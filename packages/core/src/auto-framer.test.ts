@@ -76,4 +76,16 @@ describe('AutoFramer', () => {
     const out = f.update([], 1);
     expect(out).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
   });
+
+  it('keeps the output aspect on every frame while the face moves', () => {
+    // The filter smooths x/y/width/height independently, so without
+    // the re-fit the crop aspect drifts off 16:9 mid-move and the
+    // compositor would stretch the picture.
+    const f = new AutoFramer({ ...DEFAULT_AUTO_FRAMER, smoothing: 0.35 });
+    const aspect = DEFAULT_AUTO_FRAMER.outputAspect;
+    for (let i = 0; i < 60; i++) {
+      const out = f.update([face(400 + i * 10, 340, 400, 400)], i / 30);
+      expect(out.width / out.height).toBeCloseTo(aspect, 9);
+    }
+  });
 });

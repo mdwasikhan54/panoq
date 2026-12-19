@@ -77,6 +77,15 @@ describe('computeTargetRect', () => {
     expect(tight.width).toBeLessThan(wide.width);
     expect(tight.height).toBeLessThan(wide.height);
   });
+
+  it('keeps 16:9 for a face at the frame edge', () => {
+    // The padded + fitted rect overflows the right edge; shrinking
+    // must preserve the aspect, not squash the width.
+    const face: Rect = { x: 1700, y: 340, width: 200, height: 400 };
+    const r = computeTargetRect(frame, face, DEFAULT_FRAMING);
+    expect(r.width / r.height).toBeCloseTo(16 / 9, 9);
+    expect(r.x + r.width).toBeLessThanOrEqual(1920);
+  });
 });
 
 describe('smoothRect', () => {

@@ -72,6 +72,20 @@ export function fitAspect(rect: Rect, aspect: number): Rect {
   return { x: rect.x, y: rect.y - (height - rect.height) / 2, width: rect.width, height };
 }
 
+/** Shrink a rect to fit inside the frame, preserving its aspect.
+ *  clampRectToFrame below shrinks width and height independently,
+ *  which breaks the aspect when only one side overflows — so fit the
+ *  aspect first, shrink proportionally here, then clamp position. */
+export function fitInsideFrame(rect: Rect, frame: FrameSize): Rect {
+  const scale = Math.min(1, frame.width / rect.width, frame.height / rect.height);
+  if (scale >= 1) return { ...rect };
+  const cx = rect.x + rect.width / 2;
+  const cy = rect.y + rect.height / 2;
+  const width = rect.width * scale;
+  const height = rect.height * scale;
+  return { x: cx - width / 2, y: cy - height / 2, width, height };
+}
+
 /** Clamp a rect inside the frame, shrinking it if it is larger. */
 export function clampRectToFrame(rect: Rect, frame: FrameSize): Rect {
   const width = Math.min(rect.width, frame.width);
@@ -86,7 +100,7 @@ export function computeTargetRect(frame: FrameSize, face: Rect | null, opts: Fra
   if (!face) return { x: 0, y: 0, width: frame.width, height: frame.height };
   const padded = expandRect(face, 1 + opts.padding);
   const zoomed = expandRect(padded, 1 / opts.zoom);
-  return clampRectToFrame(fitAspect(zoomed, opts.outputAspect), frame);
+  return clampRectToFrame(fitInsideFrame(fitAspect(zoomed, opts.outputAspect), frame), frame);
 }
 
 /** Ease the current rect toward the target. alpha 0 = frozen, 1 = snap. */
