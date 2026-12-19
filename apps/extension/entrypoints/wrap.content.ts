@@ -24,6 +24,10 @@ export default defineContentScript({
     if (!md || typeof md.getUserMedia !== 'function') return;
     if ((window as unknown as { __panoqWrapped?: boolean }).__panoqWrapped) return;
     (window as unknown as { __panoqWrapped?: boolean }).__panoqWrapped = true;
+    // DOM marker too: the ISOLATED-world bridge cannot read the page's
+    // window, but it can read the DOM — this is how it knows the MAIN
+    // world actually loaded (Firefox < 128 has no MAIN world at all).
+    document.documentElement.dataset.panoqWrapped = 'true';
 
     const originalGum = md.getUserMedia.bind(md);
     const mirror = createSettingsMirror(document);
