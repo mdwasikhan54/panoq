@@ -3,7 +3,14 @@
     "name": "Panoq",
     "slug": "panoq",
     "version": "0.1.0",
-    "android": { "package": "tech.panoq.app" },
-    "updates": { "enabled": false }
+    "android": {
+      "package": "tech.panoq.app"
+    },
+    "updates": {
+      "enabled": false
+    },
+    "plugins": [
+      "./plugin/withPanoqHands"
+    ]
   }
 }
