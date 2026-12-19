@@ -35,16 +35,46 @@ export interface HostReady {
   type: 'panoq-host-ready';
 }
 
-export type HostMessage = DetectResult | DetectError | HostReady;
+/** One recognised hand: the top gesture category + its handedness. */
+export interface GestureResult {
+  category: string;
+  score: number;
+  handedness: 'Left' | 'Right' | 'Unknown';
+  /** Hand landmarks (normalised 0..1), wrist first; empty when unavailable. */
+  landmarks: Array<{ x: number; y: number }>;
+}
+
+export interface GestureRequest {
+  type: 'panoq-gesture';
+  id: number;
+  bitmap: ImageBitmap;
+}
+
+export interface GestureResultMsg {
+  type: 'panoq-gesture-result';
+  id: number;
+  gestures: GestureResult[];
+}
+
+export interface GestureError {
+  type: 'panoq-gesture-error';
+  id: number;
+  message: string;
+}
+
+export type HostMessage = DetectResult | DetectError | GestureResultMsg | GestureError | HostReady;
 
 export interface VisionTransport {
-  postMessage: (msg: DetectRequest, transfer: Transferable[]) => void;
+  postMessage: (msg: DetectRequest | GestureRequest, transfer: Transferable[]) => void;
   addListener: (fn: (msg: HostMessage) => void) => void;
 }
 
 export class VisionClient {
   private nextId = 1;
-  private pending = new Map<number, { resolve: (boxes: FaceBox[] | null) => void; timer: ReturnType<typeof setTimeout> }>();
+  private pending = new Map<
+    number,
+    { resolve: (result: FaceBox[] | GestureResult[] | null) => void; timer: ReturnType<typeof setTimeout> }
+  >();
 
   constructor(
     private transport: VisionTransport,
@@ -61,8 +91,21 @@ export class VisionClient {
         this.pending.delete(id);
         resolve(null);
       }, this.timeoutMs);
-      this.pending.set(id, { resolve, timer });
+      this.pending.set(id, { resolve: (r) => resolve(r as FaceBox[] | null), timer });
       this.transport.postMessage({ type: 'panoq-detect', id, bitmap }, [bitmap]);
+    });
+  }
+
+  /** Send one frame for gesture recognition. Resolves null on timeout or error. */
+  detectGestures(bitmap: ImageBitmap): Promise<GestureResult[] | null> {
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        resolve(null);
+      }, this.timeoutMs);
+      this.pending.set(id, { resolve: (r) => resolve(r as GestureResult[] | null), timer });
+      this.transport.postMessage({ type: 'panoq-gesture', id, bitmap }, [bitmap]);
     });
   }
 
@@ -72,6 +115,8 @@ export class VisionClient {
     if (!p) return;
     clearTimeout(p.timer);
     this.pending.delete(msg.id);
-    p.resolve(msg.type === 'panoq-detect-result' ? msg.boxes : null);
+    if (msg.type === 'panoq-detect-result') p.resolve(msg.boxes);
+    else if (msg.type === 'panoq-gesture-result') p.resolve(msg.gestures);
+    else p.resolve(null);
   }
 }
