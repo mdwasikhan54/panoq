@@ -18,7 +18,7 @@ export default defineContentScript({
           ? (settings as Parameters<typeof validateSettings>[0])
           : undefined,
       );
-      applySettingsToDocument(document, validated);
+      applySettingsToDocument(document, validated, location.hostname);
       document.documentElement.dataset.panoqEnabled = validated.framing.enabled ? 'true' : 'false';
     };
     // MAIN-world check: if the wrapper never announced itself, the
