@@ -137,7 +137,7 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
       if (m.type === 'panoq-detect') {
         if (!detector) return postError('detect', id, 'detector not ready');
         try {
-          const result = detector.detectForVideo(m.bitmap, performance.now());
+          const result = detector.detectForVideo(bitmap, performance.now());
           const boxes = (result.detections ?? []).map((d) => ({
             x: d.boundingBox?.originX ?? 0,
             y: d.boundingBox?.originY ?? 0,
@@ -148,47 +148,68 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
           deps.postToPage({ type: 'panoq-detect-result', id, boxes });
         } catch (err) {
           postError('detect', id, String(err));
+        } finally {
+          // B3: the bitmap was transferred to this host — it owns the
+          // frame now, so release it instead of leaking GPU memory.
+          bitmap.close();
         }
         return;
       }
       if (m.type === 'panoq-gesture') {
-        void getRecognizer().then((rec) => {
-          if (!rec) return postError('gesture', id, 'recognizer not ready');
-          try {
-            const result = rec.recognizeForVideo(bitmap, performance.now());
-            const gestures = (result.gestures ?? []).map((hand, i) => {
-              const top = hand[0];
-              const handed = result.handedness?.[i]?.[0]?.categoryName ?? 'Unknown';
-              const points = (result.landmarks?.[i] ?? []).map((p) => ({ x: p.x, y: p.y }));
-              return {
-                category: top?.categoryName ?? 'None',
-                score: top?.score ?? 0,
-                handedness: handed === 'Left' || handed === 'Right' ? handed : ('Unknown' as const),
-                landmarks: points,
-              };
-            });
-            deps.postToPage({ type: 'panoq-gesture-result', id, gestures });
-          } catch (err) {
-            postError('gesture', id, String(err));
-          }
-        });
+        void getRecognizer()
+          .then((rec) => {
+            if (!rec) return postError('gesture', id, 'recognizer not ready');
+            try {
+              const result = rec.recognizeForVideo(bitmap, performance.now());
+              const gestures = (result.gestures ?? []).map((hand, i) => {
+                const top = hand[0];
+                const handed = result.handedness?.[i]?.[0]?.categoryName ?? 'Unknown';
+                const points = (result.landmarks?.[i] ?? []).map((p) => ({ x: p.x, y: p.y }));
+                return {
+                  category: top?.categoryName ?? 'None',
+                  score: top?.score ?? 0,
+                  handedness: handed === 'Left' || handed === 'Right' ? handed : ('Unknown' as const),
+                  landmarks: points,
+                };
+              });
+              deps.postToPage({ type: 'panoq-gesture-result', id, gestures });
+            } catch (err) {
+              postError('gesture', id, String(err));
+            }
+          })
+          .finally(() => bitmap.close());
         return;
       }
-      void getSegmenter().then((seg) => {
-        if (!seg) return postError('segment', id, 'segmenter not ready');
-        try {
-          const result = seg.segmentForVideo(bitmap, performance.now());
-          const mask = result.confidenceMasks?.[0];
-          if (!mask) return postError('segment', id, 'no confidence mask');
-          const data = mask.getAsFloat32Array();
-          deps.postToPage(
-            { type: 'panoq-segment-result', id, mask: data, width: mask.width, height: mask.height },
-            [data.buffer],
-          );
-        } catch (err) {
-          postError('segment', id, String(err));
-        }
-      });
+      void getSegmenter()
+        .then((seg) => {
+          if (!seg) return postError('segment', id, 'segmenter not ready');
+          try {
+            const result = seg.segmentForVideo(bitmap, performance.now());
+            const mask = result.confidenceMasks?.[0];
+            if (!mask) return postError('segment', id, 'no confidence mask');
+            const width = mask.width;
+            const height = mask.height;
+            try {
+              // Copy the data first: the mask holds GPU textures that
+              // must be released explicitly (B3), and the copy is what
+              // gets transferred to the page.
+              const data = Float32Array.from(mask.getAsFloat32Array());
+              deps.postToPage(
+                { type: 'panoq-segment-result', id, mask: data, width, height },
+                [data.buffer],
+              );
+            } finally {
+              try {
+                mask.close();
+              } catch {
+                /* already closed */
+              }
+            }
+          } catch (err) {
+            postError('segment', id, String(err));
+          }
+        })
+        .finally(() => bitmap.close());
     },
     dispose() {
       try {

@@ -16,7 +16,7 @@ vi.mock('@mediapipe/tasks-vision', () => ({
 
 import { createInferenceHost } from './inference-host';
 
-const fakeBitmap = { close: () => undefined } as unknown as ImageBitmap;
+const fakeBitmap = { close: vi.fn() } as unknown as ImageBitmap;
 
 function fakeDetector() {
   return {
@@ -44,11 +44,20 @@ function fakeRecognizer() {
 }
 
 function fakeSegmenter() {
+  const masks: Array<{ close: ReturnType<typeof vi.fn> }> = [];
   return {
-    segmentForVideo: vi.fn(() => ({
-      confidenceMasks: [{ getAsFloat32Array: () => new Float32Array([0.1, 0.9]), width: 2, height: 1 }],
-    })),
+    segmentForVideo: vi.fn(() => {
+      const mask = {
+        getAsFloat32Array: () => new Float32Array([0.1, 0.9]),
+        width: 2,
+        height: 1,
+        close: vi.fn(),
+      };
+      masks.push(mask);
+      return { confidenceMasks: [mask] };
+    }),
     close: vi.fn(),
+    masks,
   };
 }
 
@@ -173,5 +182,11 @@ describe('gesture + segment', () => {
     expect(seg).toBeDefined();
     expect((seg!.msg as { mask: Float32Array; width: number; height: number }).width).toBe(2);
     expect(seg!.transfer).toHaveLength(1);
+    // B3: the mask's GPU textures and the frame bitmap are released
+    // after the data is copied out and posted.
+    const segmenter = await mocks.createSegmenter.mock.results[0]!.value;
+    expect(segmenter.masks).toHaveLength(1);
+    expect(segmenter.masks[0]!.close).toHaveBeenCalledTimes(1);
+    expect(fakeBitmap.close).toHaveBeenCalled();
   });
 });
