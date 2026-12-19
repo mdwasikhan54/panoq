@@ -2,6 +2,7 @@
 - **Is my video uploaded anywhere?** No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.
 - **Which browsers?** Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.
 - **Why isn't it in the Chrome Web Store?** No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.
-- **Does it work on mobile?** Yes, an Android app (APK from GitHub Releases). No iOS.
-- **What if it breaks a call?** It can't — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
+- **Does it work on mobile?** An Android app is in progress — no APK released yet. No iOS.
+- **What if it breaks a call?** It fails safe — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
 - **Does it work in low light?** The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.
+- **Why does it ask for access to every site?** Panoq wraps the camera at the browser level, so it needs host permission on any site where the webcam can open — Meet, Zoom, Teams, Messenger, any site at all. That is the whole point: it works everywhere, not just on a list of sites. Nothing about your browsing, video, or audio ever leaves your device — all processing is on-device.

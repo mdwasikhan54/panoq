@@ -1,4 +1,4 @@
-- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps. Detection runs 10 times a second; a One Euro filter eases every move, and the frame recentres when you come back.
+- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps. Detection runs up to 10 times a second (slower in low-power mode or on a loaded machine); a One Euro filter eases every move, and the frame recentres when you come back.
 - **Video enhancement** — 1080p capture downscaled to 720p, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.
 - **Background blur, dim, replace** — the background behind you, blurred, dimmed, or replaced with near-black. The person mask is re-segmented twice a second.
 - **Clap toggle** — clap twice within 600 ms to turn the camera off, clap again to come back. The camera is truly released (LED off) while you are away.
