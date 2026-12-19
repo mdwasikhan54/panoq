@@ -13,6 +13,7 @@ export interface HostDeps {
   wasmBaseUrl: string;
   modelPath: string;
   gestureModelPath: string;
+  segmentModelPath: string;
 }
 
 export interface InferenceHost {
@@ -40,7 +41,9 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
       msg.type === 'panoq-detect-result' ||
       msg.type === 'panoq-detect-error' ||
       msg.type === 'panoq-gesture-result' ||
-      msg.type === 'panoq-gesture-error'
+      msg.type === 'panoq-gesture-error' ||
+      msg.type === 'panoq-segment-result' ||
+      msg.type === 'panoq-segment-error'
     ) {
       deps.postToPage(msg);
     }
@@ -52,6 +55,7 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
       wasmBaseUrl: deps.wasmBaseUrl,
       modelPath: deps.modelPath,
       gestureModelPath: deps.gestureModelPath,
+      segmentModelPath: deps.segmentModelPath,
     },
     [],
   );
@@ -62,7 +66,7 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
     },
     handlePageMessage(msg: unknown) {
       const m = msg as { type?: string; bitmap?: ImageBitmap };
-      if ((m.type !== 'panoq-detect' && m.type !== 'panoq-gesture') || !m.bitmap) return;
+      if ((m.type !== 'panoq-detect' && m.type !== 'panoq-gesture' && m.type !== 'panoq-segment') || !m.bitmap) return;
       worker.postMessage(msg, [m.bitmap]);
     },
     dispose() {
