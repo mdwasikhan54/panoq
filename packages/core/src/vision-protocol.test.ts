@@ -28,6 +28,25 @@ describe('VisionClient', () => {
     await expect(p).resolves.toEqual(boxes);
   });
 
+  it('resolves the person mask on a matching segment result', async () => {
+    const { transport, listeners, posted } = fakeTransport();
+    const client = new VisionClient(transport, 1000);
+    const mask = new Float32Array([0, 0.5, 1, 0.25]);
+    const p = client.segment(fakeBitmap);
+    expect(posted).toHaveLength(1);
+    expect((posted[0] as { msg: { type: string } }).msg.type).toBe('panoq-segment');
+    listeners[0]!({ type: 'panoq-segment-result', id: 1, mask, width: 2, height: 2 });
+    await expect(p).resolves.toEqual({ mask, width: 2, height: 2 });
+  });
+
+  it('resolves null on a segment error', async () => {
+    const { transport, listeners } = fakeTransport();
+    const client = new VisionClient(transport, 1000);
+    const p = client.segment(fakeBitmap);
+    listeners[0]!({ type: 'panoq-segment-error', id: 1, message: 'segmenter not ready' });
+    await expect(p).resolves.toBeNull();
+  });
+
   it('resolves null on a worker error', async () => {
     const { transport, listeners } = fakeTransport();
     const client = new VisionClient(transport, 1000);
