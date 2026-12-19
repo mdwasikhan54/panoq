@@ -63,6 +63,8 @@ export interface PanoqSettings {
   framing: FramingSettings;
   enhancement: EnhancementPreset;
   backgroundEffect: BackgroundEffect;
+  /** Low-power mode: the face-only profile (see power.ts). */
+  lowPower: boolean;
   features: FeatureFlags;
   /** KeyboardEvent.code for the panic key (instant OFF). */
   panicKey: string;
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: PanoqSettings = {
   framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 },
   enhancement: 'auto',
   backgroundEffect: 'off',
+  lowPower: false,
   features: {
     clapToggle: true,
     snapVanish: true,
@@ -110,6 +113,8 @@ export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSet
     backgroundEffect: ['off', 'blur', 'dim', 'replace'].includes(partial.backgroundEffect ?? '')
       ? (partial.backgroundEffect as BackgroundEffect)
       : DEFAULT_SETTINGS.backgroundEffect,
+    lowPower:
+      typeof partial.lowPower === 'boolean' ? partial.lowPower : DEFAULT_SETTINGS.lowPower,
     features,
     panicKey: typeof partial.panicKey === 'string' && partial.panicKey.length > 0 ? partial.panicKey : DEFAULT_SETTINGS.panicKey,
     sites:
