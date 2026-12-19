@@ -38,7 +38,10 @@ const vars = {
       <a class="wordmark" href="/">Panoq<span class="wordmark__dot">.</span></a>
       <nav>
         <a href="/#features">Features</a>
+        <a href="/#how">How it works</a>
         <a href="/#install">Install</a>
+        <a href="/about/">About</a>
+        <a href="/changelog/">Changelog</a>
         <a href="/docs/">Docs</a>
         <a href="https://github.com/mdwasikhan54/panoq">GitHub</a>
       </nav>
@@ -47,6 +50,32 @@ const vars = {
       <slot />
     </main>
     <footer class="site-footer">
+      <div class="footer__grid">
+        <div class="footer__col">
+          <h3>Product</h3>
+          <a href="/#features">Features</a>
+          <a href="/#how">How it works</a>
+          <a href="/#install">Install</a>
+          <a href="/#faq">FAQ</a>
+          <a href="/changelog/">Changelog</a>
+        </div>
+        <div class="footer__col">
+          <h3>Install</h3>
+          <a href="/install/chrome/">Chrome / Brave / Edge</a>
+          <a href="/install/firefox/">Firefox</a>
+          <a href="/install/android/">Android</a>
+          <a href="/docs/">Docs</a>
+        </div>
+        <div class="footer__col">
+          <h3>Project</h3>
+          <a href="/about/">About</a>
+          <a href="/privacy/">Privacy policy</a>
+          <a href="/terms/">Terms of service</a>
+          <a href="https://github.com/mdwasikhan54/panoq">GitHub repo</a>
+          <a href="https://github.com/mdwasikhan54/panoq/releases">Releases</a>
+          <a href="https://github.com/mdwasikhan54/panoq/issues">Report an issue</a>
+        </div>
+      </div>
       <p>Panoq — open source (MIT). Built by <a href="https://mdwasikhan-portfolio.netlify.app/">Md Wasi Khan</a>.</p>
       <p>100% on-device. Your video never leaves your machine.</p>
     </footer>
@@ -94,6 +123,8 @@ const vars = {
   :root {
     color-scheme: dark;
   }
+  html { scroll-behavior: smooth; }
+  ::selection { background: var(--primary); color: var(--onPrimary); }
   * { box-sizing: border-box; }
   .skip-link {
     position: absolute;
@@ -141,6 +172,7 @@ const vars = {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--outline);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
   }
   .wordmark {
     color: var(--text);
@@ -165,6 +197,50 @@ const vars = {
     border-top: 1px solid var(--outline);
     color: var(--muted);
     font-size: 14px;
+  }
+  .footer__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+  .footer__col h3 {
+    margin: 0 0 12px;
+    font: 600 13px/1.4 "JetBrains Mono", monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .footer__col a {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .footer__col a:hover { color: var(--text); }
+  .site-footer p { margin: 8px 0 0; }
+
+  /* ---- Shared content-page styles (about / privacy / terms / changelog) ---- */
+  .legal { max-width: 680px; }
+  .legal h1 { font: 700 32px/1.2 "DotGothic16", monospace; margin: 48px 0 16px; }
+  .legal h2 { font: 700 22px/1.2 "DotGothic16", monospace; margin: 32px 0 12px; }
+  .legal h3 { font-size: 17px; margin: 24px 0 8px; }
+  .legal p { color: var(--muted); }
+  .legal p strong, .legal li strong { color: var(--text); }
+  .legal ul, .legal ol { line-height: 2; color: var(--muted); padding-left: 22px; }
+  .legal code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; color: var(--text); }
+  .legal .legal__meta { font-size: 14px; }
+  .legal .version {
+    display: inline-block;
+    margin-top: 8px;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font: 600 12px/1.6 "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   /* ---- Motion system: scroll reveal ---- */
@@ -229,9 +305,29 @@ const vars = {
   }
   .how__arrow { animation: arrownudge 1.6s ease-in-out infinite; }
 
+  /* ---- Ambient glow motion (hero glow, output frame, demo lamp) ---- */
+  @keyframes heroGlow {
+    0%, 100% { opacity: 0.65; transform: translateX(-4%) scale(1); }
+    50% { opacity: 1; transform: translateX(4%) scale(1.06); }
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 0 24px rgba(255, 90, 31, 0.14); }
+    50% { box-shadow: 0 0 44px rgba(255, 90, 31, 0.32); }
+  }
+  @keyframes lampFlicker {
+    0%, 100% { box-shadow: 0 0 24px 8px rgba(255, 179, 122, 0.35); }
+    50% { box-shadow: 0 0 34px 13px rgba(255, 179, 122, 0.5); }
+  }
+  @keyframes titleGlow {
+    0%, 100% { text-shadow: 0 0 24px rgba(255, 90, 31, 0.35); }
+    50% { text-shadow: 0 0 44px rgba(255, 90, 31, 0.6); }
+  }
+
   @media (max-width: 640px) {
     .site-header { flex-wrap: wrap; gap: 12px; }
     nav { gap: 16px; flex-wrap: wrap; }
     nav a { font-size: 14px; }
+    .footer__grid { grid-template-columns: 1fr 1fr; }
+    .legal h1 { font-size: 28px; }
   }
 </style>
