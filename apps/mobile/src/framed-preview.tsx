@@ -16,6 +16,8 @@ import { Skia } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { photoFilename, uint8ToBase64 } from './capture';
+import { ENHANCEMENT_ORDER, enhancementMatrix, nextPreset, type ColorMatrix } from './enhancement';
+import type { EnhancementPreset } from '@panoq/core';
 import { AutoFramer, DEFAULT_SETTINGS, toDetection, type FaceBox } from '@panoq/core';
 import {
   MODEL_INPUT_SIZE,
@@ -33,6 +35,8 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const [recording, setRecording] = useState(false);
   const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
   const [mediaPermission, requestMediaPermission] = MediaLibrary.usePermissions();
+  const [preset, setPreset] = useState<EnhancementPreset>(DEFAULT_SETTINGS.enhancement);
+  const enhancement = useSharedValue<ColorMatrix>(enhancementMatrix(DEFAULT_SETTINGS.enhancement));
   const framerRef = useRef<AutoFramer | null>(null);
   const frameSizeRef = useRef<{ width: number; height: number } | null>(null);
   const { model } = useTensorflowModel(MODEL_PATH, 'android-gpu');
@@ -144,6 +148,8 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
           const surface = Skia.Surface.MakeOffscreen(frame.width, frame.height);
           if (surface) {
             const canvas = surface.getCanvas();
+            const photoPaint = Skia.Paint();
+            photoPaint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
             const t = target.value;
             if (t) {
               const tw = Math.max(t.width * frame.width, 1);
@@ -152,10 +158,10 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
               canvas.save();
               canvas.scale(scale, scale);
               canvas.translate(-t.x * frame.width, -t.y * frame.height);
-              canvas.drawImage(image, 0, 0);
+              canvas.drawImage(image, 0, 0, photoPaint);
               canvas.restore();
             } else {
-              canvas.drawImage(image, 0, 0);
+              canvas.drawImage(image, 0, 0, photoPaint);
             }
             const snapshot = surface.makeImageSnapshot();
             if (snapshot) {
@@ -173,6 +179,12 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         });
         runOnJS(onFrameBytes)(resized, frame.width, frame.height);
       }
+      // Enhancement-lite: the preset's colour matrix as a paint on
+      // the frame (and on the photo snapshot below). The paint is
+      // built per frame — Skia paints are cheap, and the matrix only
+      // changes when the user taps the preset button.
+      const paint = Skia.Paint();
+      paint.setColorFilter(Skia.ColorFilter.MakeMatrix(enhancement.value));
       const t = target.value;
       if (t) {
         const tw = Math.max(t.width * frame.width, 1);
@@ -181,10 +193,10 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         frame.save();
         frame.scale(scale, scale);
         frame.translate(-t.x * frame.width, -t.y * frame.height);
-        frame.render();
+        frame.render(paint);
         frame.restore();
       } else {
-        frame.render();
+        frame.render(paint);
       }
     },
     [model, onFrameBytes, onPhoto, resize],
@@ -216,6 +228,16 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
           onPress={() => toggleRecording()}
         >
           <Text style={styles.captureText}>{recording ? '■ Stop' : '● Clip'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.captureButton}
+          onPress={() => {
+            const next = nextPreset(preset);
+            setPreset(next);
+            enhancement.value = enhancementMatrix(next);
+          }}
+        >
+          <Text style={styles.captureText}>✦ {preset}</Text>
         </TouchableOpacity>
       </View>
     </View>
