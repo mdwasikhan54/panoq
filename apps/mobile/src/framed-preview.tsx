@@ -201,7 +201,11 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
     const size = frameSizeRef.current;
     if (mask === null || size === null) return;
     const now = Date.now();
-    const particles = buildSnapParticles(
+    // Reduced motion: no particle burst — the plate alone shows, a
+    // clean cut instead of a dissolve.
+    const particles = DEFAULT_SETTINGS.reduceMotion
+      ? []
+      : buildSnapParticles(
       mask,
       SEGMENT_MASK_SIZE,
       SEGMENT_MASK_SIZE,
