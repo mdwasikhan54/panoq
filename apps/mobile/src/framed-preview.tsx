@@ -16,6 +16,8 @@ import { Skia } from '@shopify/react-native-skia';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import { photoFilename, uint8ToBase64 } from './capture';
+import { callHandsPlugin, parseGestureResults } from './hands-plugin';
+import { MobileGestures, spotlightTarget } from './gestures';
 import { MobileAudioMonitor, createExpoAvLevelSource } from './audio-monitor';
 import { ENHANCEMENT_ORDER, enhancementMatrix, nextPreset, type ColorMatrix } from './enhancement';
 import type { EnhancementPreset } from '@panoq/core';
@@ -25,6 +27,7 @@ import {
   CAMERA_OFF_CARD,
   DEFAULT_SETTINGS,
   LookAwayDetector,
+  SHIELD_CARD,
   toDetection,
   type FaceBox,
 } from '@panoq/core';
@@ -47,6 +50,10 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const [preset, setPreset] = useState<EnhancementPreset>(DEFAULT_SETTINGS.enhancement);
   const [previewOn, setPreviewOn] = useState(true);
   const [brb, setBrb] = useState(false);
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [shield, setShield] = useState(false);
+  const gesturesRef = useRef<MobileGestures | null>(null);
+  const spotlightRef = useRef<NormalizedRect | null>(null);
   const lookAwayRef = useRef<LookAwayDetector | null>(null);
   const monitorRef = useRef<MobileAudioMonitor | null>(null);
 
@@ -97,7 +104,22 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         if (!lookAwayRef.current) lookAwayRef.current = new LookAwayDetector();
         setBrb(lookAwayRef.current.update(boxes.length > 0, Date.now()) === 'away');
       }
-      const detections = boxes.map((b: FaceBox) =>
+      // Spotlight replaces the face detections, exactly like the
+      // extension: the framer centres on the fingertip with its normal
+      // smoothing, and eases back to the face when the finger lowers.
+      const spotlight = spotlightRef.current;
+      const detections =
+        spotlight !== null
+          ? [
+              toDetection({
+                x: spotlight.x * size.width,
+                y: spotlight.y * size.height,
+                width: spotlight.width * size.width,
+                height: spotlight.height * size.height,
+                score: 1,
+              }),
+            ]
+          : boxes.map((b: FaceBox) =>
         toDetection({
           x: (b.x / MODEL_INPUT_SIZE) * size.width,
           y: (b.y / MODEL_INPUT_SIZE) * size.height,
@@ -116,6 +138,27 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
     },
     [model, target],
   );
+
+  /** Gesture results arrive from the worklet (raw plugin output). */
+  const onGestures = useCallback((raw: unknown) => {
+    if (!gesturesRef.current) gesturesRef.current = new MobileGestures();
+    const events = gesturesRef.current.update(parseGestureResults(raw), Date.now());
+    if (events.thumbsUp && DEFAULT_SETTINGS.features.thumbsUp) {
+      setReaction('👍');
+      setTimeout(() => setReaction(null), 2500);
+    }
+    if (events.wave && DEFAULT_SETTINGS.features.wavePan) {
+      framerRef.current?.reset();
+      setReaction('👋');
+      setTimeout(() => setReaction(null), 1500);
+    }
+    setShield(DEFAULT_SETTINGS.features.palmShield && events.palmShield);
+    const size = frameSizeRef.current;
+    spotlightRef.current =
+      DEFAULT_SETTINGS.features.spotlight && events.spotlight !== null && size !== null
+        ? spotlightTarget(events.spotlight.x, events.spotlight.y, size.width, size.height)
+        : null;
+  }, []);
 
   /** Save one framed PNG to the gallery. Bytes arrive from the worklet. */
   const onPhoto = useCallback(
@@ -170,6 +213,13 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
     (frame) => {
       'worklet';
       frameCount.value += 1;
+      // Gesture poll: every 6th frame (~200 ms at 30 fps, the same
+      // cadence as the extension). The plugin returns null when it is
+      // absent (before prebuild), so nothing reaches JS then.
+      if (frameCount.value % 6 === 0) {
+        const raw = callHandsPlugin(frame);
+        if (raw != null) runOnJS(onGestures)(raw);
+      }
       // Photo: render this frame (with the same crop as the preview)
       // to an offscreen surface, encode it as PNG and hand the bytes
       // to JS. __skImage is VisionCamera-internal — if it ever goes
@@ -232,7 +282,7 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         frame.render(paint);
       }
     },
-    [model, onFrameBytes, onPhoto, resize],
+    [model, onFrameBytes, onGestures, onPhoto, resize],
   );
 
   return (
@@ -257,6 +307,16 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
         <View style={styles.stateOverlay}>
           <Text style={styles.stateTitle}>{BRB_CARD.title}</Text>
           <Text style={styles.stateSubtitle}>{BRB_CARD.subtitle}</Text>
+        </View>
+      )}
+      {shield && previewOn && (
+        <View style={styles.shieldPill}>
+          <Text style={styles.shieldText}>🛡️ {SHIELD_CARD.title}</Text>
+        </View>
+      )}
+      {reaction !== null && previewOn && (
+        <View style={styles.reaction}>
+          <Text style={styles.reactionText}>{reaction}</Text>
         </View>
       )}
       <View style={styles.captureBar}>
@@ -318,5 +378,19 @@ const styles = StyleSheet.create({
   },
   stateTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
   stateSubtitle: { color: '#A1A1AA', marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
+  shieldPill: {
+    position: 'absolute',
+    top: 64,
+    alignSelf: 'center',
+    backgroundColor: '#0A0A0A',
+    borderColor: '#FF5A1F',
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  shieldText: { color: '#FFFFFF', fontWeight: '600' },
+  reaction: { position: 'absolute', right: 24, bottom: 120 },
+  reactionText: { fontSize: 56 },
   captureText: { color: '#FFFFFF', fontWeight: '600' },
 });
