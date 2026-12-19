@@ -3,6 +3,7 @@ import { AudioMonitor } from '../src/audio-monitor';
 import { createSettingsMirror, wrapGetUserMedia } from '../src/camera-wrap';
 import { ClapToggle } from '../src/clap-toggle';
 import { FramingPipeline } from '../src/framing-pipeline';
+import { PHOTO_EVENT, downloadDataURL, photoFilename } from '../src/photo-booth';
 import { createIframeTransport, TrackerWeb } from '../src/tracker-web';
 
 // Runs in the page's MAIN world so it can patch the page's own
@@ -30,6 +31,21 @@ export default defineContentScript({
     // every live pipeline and let all future calls through raw.
     let panicked = false;
     const pipelinesLive = new Set<FramingPipeline>();
+    // Photo booth: the bridge forwards the popup's message as a DOM
+    // event (the MAIN world cannot hear chrome.runtime). Capture from
+    // the first live pipeline and download the framed PNG.
+    window.addEventListener(PHOTO_EVENT, () => {
+      try {
+        if (!mirror.getSettings().features.photoBooth) return;
+        const first = pipelinesLive.values().next().value as FramingPipeline | undefined;
+        if (!first) return;
+        void first.requestPhoto().then((url) => {
+          if (url) downloadDataURL(url, photoFilename(new Date()));
+        });
+      } catch {
+        // Never break the page on a photo request.
+      }
+    });
     document.addEventListener('keydown', (e) => {
       try {
         if (e.code === mirror.getSettings().panicKey && !panicked) {
