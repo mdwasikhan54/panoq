@@ -19,12 +19,25 @@ export function toDetection(face: FaceBox): Detection {
   return { box: face, keypoints: [] };
 }
 
+/** Live health of a tracker: whether the inference host answered, the
+ *  last worker error, and how many detects ran vs timed out. A dead
+ *  host used to fail silently (detect just returned []); the popup
+ *  diagnostics now surface this so a dead tracker is visible. */
+export interface TrackerStatus {
+  ready: boolean;
+  lastError: string | null;
+  detects: number;
+  detectTimeouts: number;
+}
+
 /** A platform's face tracker. TFrame is the platform's frame type
  *  (ImageBitmap on the web, a native frame handle on mobile). */
 export interface Tracker<TFrame> {
   readonly kind: string;
   init(): Promise<void>;
   detect(frame: TFrame): Promise<Detection[]>;
+  /** Optional: live health (extension only). */
+  getStatus?(): TrackerStatus;
   /** Optional: hand-gesture recognition (extension only; mobile has its own). */
   detectGestures?(frame: TFrame): Promise<GestureResult[]>;
   /** Optional: person segmentation (extension only; the snap effect's mask). */
