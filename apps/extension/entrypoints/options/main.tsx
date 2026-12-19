@@ -108,6 +108,11 @@ function Options() {
           checked={settings.lowPower}
           onChange={(v) => void patch({ lowPower: v })}
         />
+        <Toggle
+          label="Reduce motion — no particle burst or animation"
+          checked={settings.reduceMotion}
+          onChange={(v) => void patch({ reduceMotion: v })}
+        />
       </section>
 
       <section>
