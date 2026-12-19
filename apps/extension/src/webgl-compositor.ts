@@ -1,22 +1,79 @@
 // WebGL2 compositor: draws a video frame cropped to the framing rect and
-// downscaled to the output size (1080p capture -> 720p output = free
-// supersampling). An optional 3x3 sharpen pass is the seed of the
-// enhancement pipeline (Stage C adds denoise + exposure). Fail-open:
-// no WebGL2, no shader compile or a draw error returns false and the
-// caller falls back to the 2D canvas passthrough.
+// downscaled to fit inside 1280x720 (1080p capture -> 720p output = free
+// supersampling). Sampling is cubic B-spline bicubic, so a tight crop stays
+// smooth instead of going blocky the way nearest does — and the 4-tap
+// pairing trick it uses needs non-negative weights, which is why this is
+// a B-spline (slightly soft, no ringing) rather than Catmull-Rom; the
+// sharpen pass puts the crispness back. Enhancement runs in
+// the same pass: denoise, sharpen, white balance, exposure gain + gamma —
+// the values come from the core enhance controllers (Stage B, commit 10).
+// Fail-open: no WebGL2, no shader compile or a draw error returns false
+// and the caller falls back to the 2D canvas passthrough.
 import type { Rect } from '@panoq/core';
 
 export interface CompositorOptions {
   outputWidth: number;
   outputHeight: number;
-  sharpen: boolean;
 }
 
 export const DEFAULT_COMPOSITOR: CompositorOptions = {
   outputWidth: 1280,
   outputHeight: 720,
-  sharpen: false,
 };
+
+/** Per-frame enhancement values, from the core enhance controllers. */
+export interface EnhancementParams {
+  /** Exposure gain multiplier (1 = no change). */
+  gain: number;
+  /** Gamma correction (1 = no change). */
+  gamma: number;
+  /** Per-channel white-balance gains. */
+  whiteBalance: [number, number, number];
+  /** Spatial denoise mix, 0..1. */
+  denoise: number;
+  /** Sharpen strength, 0..1. */
+  sharpen: number;
+}
+
+export const DEFAULT_ENHANCEMENT: EnhancementParams = {
+  gain: 1,
+  gamma: 1,
+  whiteBalance: [1, 1, 1],
+  denoise: 0,
+  sharpen: 0,
+};
+
+/**
+ * Output size for a frame: fit inside the max box (default 1280x720),
+ * keep the aspect ratio, round to even dimensions (safer for
+ * captureStream/encoders). Never upscales.
+ */
+export function computeOutputSize(
+  frameWidth: number,
+  frameHeight: number,
+  maxWidth = 1280,
+  maxHeight = 720,
+): { width: number; height: number } {
+  const scale = Math.min(maxWidth / frameWidth, maxHeight / frameHeight, 1);
+  const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+  return { width: even(frameWidth * scale), height: even(frameHeight * scale) };
+}
+
+/**
+ * Cubic B-spline weights for a fractional offset t — the same math
+ * the fragment shader uses. Four weights, always summing to 1.
+ * (B-spline, not Catmull-Rom: at t=0 the weights are [1/6, 4/6, 1/6, 0],
+ * a gentle smooth, never a hard identity.)
+ */
+export function bicubicWeights(t: number): [number, number, number, number] {
+  const n = [1 - t, 2 - t, 3 - t, 4 - t];
+  const s = n.map((v) => v * v * v);
+  const x = s[0]!;
+  const y = s[1]! - 4 * x;
+  const z = s[2]! - 4 * s[1]! + 6 * x;
+  const w = 6 - x - y - z;
+  return [x / 6, y / 6, z / 6, w / 6];
+}
 
 /**
  * UV rect for a crop. GL texture V is flipped vs video Y (video origin is
@@ -40,27 +97,89 @@ void main() {
   vTexCoord = aTexCoord;
 }`;
 
-const FRAGMENT_SHADER = `#version 300 es
+export const FRAGMENT_SHADER = `#version 300 es
 precision mediump float;
 uniform sampler2D uTexture;
 uniform vec2 uTexel;
+uniform float uGain;
+uniform float uGamma;
+uniform vec3 uWhiteBalance;
+uniform float uDenoise;
 uniform float uSharpen;
+uniform float uWipe;
+uniform float uOutputWidth;
 in vec2 vTexCoord;
 out vec4 outColor;
+
+vec4 cubic(float v) {
+  vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
+  vec4 s = n * n * n;
+  float x = s.x;
+  float y = s.y - 4.0 * s.x;
+  float z = s.z - 4.0 * s.y + 6.0 * s.x;
+  float w = 6.0 - x - y - z;
+  return vec4(x, y, z, w) * (1.0 / 6.0);
+}
+
+vec4 textureBicubic(sampler2D tex, vec2 texCoord) {
+  vec2 texSize = vec2(textureSize(tex, 0));
+  vec2 invTexSize = 1.0 / texSize;
+  texCoord = texCoord * texSize - 0.5;
+  vec2 fxy = fract(texCoord);
+  texCoord -= fxy;
+  vec4 xcubic = cubic(fxy.x);
+  vec4 ycubic = cubic(fxy.y);
+  vec4 c = texCoord.xxyy + vec2(-0.5, 1.5).xyxy;
+  vec4 s = vec4(xcubic.xz + xcubic.yw, ycubic.xz + ycubic.yw);
+  vec4 offset = c + vec4(xcubic.yw, ycubic.yw) / s;
+  offset *= invTexSize.xxyy;
+  vec4 sample0 = texture(tex, offset.xz);
+  vec4 sample1 = texture(tex, offset.yz);
+  vec4 sample2 = texture(tex, offset.xw);
+  vec4 sample3 = texture(tex, offset.yw);
+  float sx = s.x / (s.x + s.y);
+  float sy = s.z / (s.z + s.w);
+  return mix(mix(sample3, sample2, sx), mix(sample1, sample0, sx), sy);
+}
+
 void main() {
-  vec4 c = texture(uTexture, vTexCoord);
-  if (uSharpen < 0.5) { outColor = c; return; }
-  vec4 sum = vec4(0.0);
-  sum += texture(uTexture, vTexCoord + vec2(-uTexel.x, -uTexel.y)) * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2( 0.0,      -uTexel.y)) * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2( uTexel.x, -uTexel.y)) * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2(-uTexel.x,  0.0))     * -1.0;
-  sum += c * 5.0;
-  sum += texture(uTexture, vTexCoord + vec2( uTexel.x,  0.0))     * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2(-uTexel.x,  uTexel.y)) * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2( 0.0,       uTexel.y)) * -1.0;
-  sum += texture(uTexture, vTexCoord + vec2( uTexel.x,  uTexel.y)) * -1.0;
-  outColor = sum;
+  vec4 c = textureBicubic(uTexture, vTexCoord);
+  if (uDenoise > 0.001) {
+    vec4 avg = vec4(0.0);
+    avg += texture(uTexture, vTexCoord + vec2(-uTexel.x, -uTexel.y));
+    avg += texture(uTexture, vTexCoord + vec2( 0.0,      -uTexel.y));
+    avg += texture(uTexture, vTexCoord + vec2( uTexel.x, -uTexel.y));
+    avg += texture(uTexture, vTexCoord + vec2(-uTexel.x,  0.0));
+    avg += c;
+    avg += texture(uTexture, vTexCoord + vec2( uTexel.x,  0.0));
+    avg += texture(uTexture, vTexCoord + vec2(-uTexel.x,  uTexel.y));
+    avg += texture(uTexture, vTexCoord + vec2( 0.0,       uTexel.y));
+    avg += texture(uTexture, vTexCoord + vec2( uTexel.x,  uTexel.y));
+    c = mix(c, avg / 9.0, uDenoise);
+  }
+  if (uSharpen > 0.001) {
+    vec4 sum = c * 5.0;
+    sum += texture(uTexture, vTexCoord + vec2(-uTexel.x, -uTexel.y)) * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2( 0.0,      -uTexel.y)) * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2( uTexel.x, -uTexel.y)) * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2(-uTexel.x,  0.0))     * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2( uTexel.x,  0.0))     * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2(-uTexel.x,  uTexel.y)) * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2( 0.0,       uTexel.y)) * -1.0;
+    sum += texture(uTexture, vTexCoord + vec2( uTexel.x,  uTexel.y)) * -1.0;
+    c = mix(c, sum, uSharpen);
+  }
+  c.rgb *= uWhiteBalance;
+  c.rgb *= uGain;
+  c.rgb = pow(max(c.rgb, vec3(0.0)), vec3(uGamma));
+  // A/B wipe: right of the wipe line (0..1 across the output) shows the
+  // raw bilinear crop, so the user can compare processed vs unprocessed.
+  // uWipe < 0 disables the wipe.
+  if (uWipe >= 0.0 && gl_FragCoord.x / uOutputWidth > uWipe) {
+    outColor = texture(uTexture, vTexCoord);
+    return;
+  }
+  outColor = c;
 }`;
 
 export function isWebGL2Supported(): boolean {
@@ -78,7 +197,13 @@ export class WebGLCompositor {
   private program: WebGLProgram;
   private texture: WebGLTexture;
   private texelLoc: WebGLUniformLocation | null;
+  private gainLoc: WebGLUniformLocation | null;
+  private gammaLoc: WebGLUniformLocation | null;
+  private wbLoc: WebGLUniformLocation | null;
+  private denoiseLoc: WebGLUniformLocation | null;
   private sharpenLoc: WebGLUniformLocation | null;
+  private wipeLoc: WebGLUniformLocation | null;
+  private outputWidthLoc: WebGLUniformLocation | null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -126,11 +251,34 @@ export class WebGLCompositor {
     if (!texture) throw new Error('texture creation failed');
     this.texture = texture;
     this.texelLoc = gl.getUniformLocation(program, 'uTexel');
+    this.gainLoc = gl.getUniformLocation(program, 'uGain');
+    this.gammaLoc = gl.getUniformLocation(program, 'uGamma');
+    this.wbLoc = gl.getUniformLocation(program, 'uWhiteBalance');
+    this.denoiseLoc = gl.getUniformLocation(program, 'uDenoise');
     this.sharpenLoc = gl.getUniformLocation(program, 'uSharpen');
+    this.wipeLoc = gl.getUniformLocation(program, 'uWipe');
+    this.outputWidthLoc = gl.getUniformLocation(program, 'uOutputWidth');
   }
 
-  /** Draw one frame cropped to `crop`. Returns false on any GL error. */
-  draw(source: HTMLVideoElement | ImageBitmap, crop: Rect, frameWidth: number, frameHeight: number): boolean {
+  /** Resize the output canvas (e.g. portrait frames). Re-applies the program. */
+  setOutputSize(width: number, height: number): void {
+    this.opts = { outputWidth: width, outputHeight: height };
+    this.canvas.width = width;
+    this.canvas.height = height;
+    this.gl.useProgram(this.program);
+  }
+
+  /** Draw one frame cropped to `crop`, enhanced per `enhancement`.
+   *  `wipe` is the A/B split position across the output (0..1); -1 disables it.
+   *  Returns false on any GL error. */
+  draw(
+    source: HTMLVideoElement | ImageBitmap,
+    crop: Rect,
+    frameWidth: number,
+    frameHeight: number,
+    enhancement: EnhancementParams = DEFAULT_ENHANCEMENT,
+    wipe = -1,
+  ): boolean {
     try {
       const gl = this.gl;
       const [u0, v0, u1, v1] = computeUVRect(crop, frameWidth, frameHeight);
@@ -142,7 +290,13 @@ export class WebGLCompositor {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.uniform2f(this.texelLoc, 1 / frameWidth, 1 / frameHeight);
-      gl.uniform1f(this.sharpenLoc, this.opts.sharpen ? 1 : 0);
+      gl.uniform1f(this.gainLoc, enhancement.gain);
+      gl.uniform1f(this.gammaLoc, enhancement.gamma);
+      gl.uniform3f(this.wbLoc, enhancement.whiteBalance[0], enhancement.whiteBalance[1], enhancement.whiteBalance[2]);
+      gl.uniform1f(this.denoiseLoc, enhancement.denoise);
+      gl.uniform1f(this.sharpenLoc, enhancement.sharpen);
+      gl.uniform1f(this.wipeLoc, wipe);
+      gl.uniform1f(this.outputWidthLoc, this.opts.outputWidth);
       // Rebuild the quad with the crop's UV rect.
       const quad = new Float32Array([-1, -1, u0, v0, 1, -1, u1, v0, -1, 1, u0, v1, 1, 1, u1, v1]);
       gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
