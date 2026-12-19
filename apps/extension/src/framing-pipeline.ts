@@ -67,6 +67,13 @@ export class FramingPipeline {
   private autoFramer: AutoFramer | null = null;
   private lastFramingKey = '';
   private lastDetections: Detection[] = [];
+  /** B1: whether the tracker has ever produced a real (non-null)
+   *  result, and whether the latest result is unknown. A dead
+   *  tracker must never read as "no face" — unknown is treated as
+   *  present, so look-away cannot fire while the tracker is down
+   *  or still loading. */
+  private trackerHasResult = false;
+  private trackerUnknown = true;
   private sourceReleased = false;
   private lookAway = new LookAwayDetector();
   private lookAwayActive = false;
@@ -278,6 +285,14 @@ export class FramingPipeline {
           this.deps.tracker
             .detect(bitmap)
             .then((d) => {
+              if (d === null) {
+                // Unknown, not "no face": keep the last good
+                // detections and leave look-away alone (B1).
+                this.trackerUnknown = true;
+                return;
+              }
+              this.trackerUnknown = false;
+              this.trackerHasResult = true;
               this.lastDetections = d;
             })
             .catch(() => undefined)
@@ -402,8 +417,12 @@ export class FramingPipeline {
       }
     }
     // Look-away mute: a sustained absence mutes the video; the face
-    // coming back resumes it. Gated on the feature toggle.
-    if (settings.features.lookAwayMute) {
+    // coming back resumes it. Gated on the feature toggle AND on the
+    // tracker actually knowing: look-away only runs after the tracker
+    // has produced at least one real result, and never while the
+    // latest result is unknown (B1 — a dead or still-loading tracker
+    // used to read as "no face" and put a BRB card over a live call).
+    if (settings.features.lookAwayMute && this.trackerHasResult && !this.trackerUnknown) {
       this.lookAwayActive =
         this.lookAway.update(this.lastDetections.length > 0, now) === 'away';
     } else {
