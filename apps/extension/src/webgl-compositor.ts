@@ -235,6 +235,9 @@ export class WebGLCompositor {
     }
     this.program = program;
     gl.useProgram(program);
+    // Overlays (reactions) have transparent pixels; blend them.
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     const quad = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
     const buffer = gl.createBuffer();
@@ -260,6 +263,47 @@ export class WebGLCompositor {
     this.outputWidthLoc = gl.getUniformLocation(program, 'uOutputWidth');
   }
 
+  /** Clear the output to black (camera-off placeholder until the card renderer lands). */
+  clear(): void {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.opts.outputWidth, this.opts.outputHeight);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
+  /**
+   * Draw a small overlay canvas (reaction emoji) at the given rect.
+   * Coordinates are top-left, like the 2D canvas. The viewport is
+   * restored by the next full draw.
+   */
+  drawOverlay(source: HTMLCanvasElement, x: number, y: number, w: number, h: number): boolean {
+    try {
+      const gl = this.gl;
+      const glY = this.opts.outputHeight - y - h;
+      gl.viewport(x, glY, w, h);
+      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.uniform2f(this.texelLoc, 1 / source.width, 1 / source.height);
+      gl.uniform1f(this.gainLoc, 1);
+      gl.uniform1f(this.gammaLoc, 1);
+      gl.uniform3f(this.wbLoc, 1, 1, 1);
+      gl.uniform1f(this.denoiseLoc, 0);
+      gl.uniform1f(this.sharpenLoc, 0);
+      gl.uniform1f(this.wipeLoc, -1);
+      gl.uniform1f(this.outputWidthLoc, w);
+      const quad = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
+      gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return gl.getError() === gl.NO_ERROR;
+    } catch {
+      return false;
+    }
+  }
+
   /** Resize the output canvas (e.g. portrait frames). Re-applies the program. */
   setOutputSize(width: number, height: number): void {
     this.opts = { outputWidth: width, outputHeight: height };
@@ -272,7 +316,7 @@ export class WebGLCompositor {
    *  `wipe` is the A/B split position across the output (0..1); -1 disables it.
    *  Returns false on any GL error. */
   draw(
-    source: HTMLVideoElement | ImageBitmap,
+    source: HTMLVideoElement | ImageBitmap | HTMLCanvasElement,
     crop: Rect,
     frameWidth: number,
     frameHeight: number,
