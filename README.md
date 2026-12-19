@@ -17,15 +17,42 @@ Panoq watches your camera, tracks your face, and smoothly pans, crops and zooms 
 ## Features
 
 <!-- BEGIN PANOQ DOCS:features -->
-- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps.
+- **Auto-framing** — face tracking with smooth crop, pan and zoom. You move, the frame follows — never jumps. Detection runs 10 times a second; a One Euro filter eases every move, and the frame recentres when you come back.
 - **Video enhancement** — 1080p capture downscaled to 720p, denoise, sharpen, auto exposure and white balance. Presets: Off, Auto, Low-light, Crisp.
-- **Clap toggle** — clap once to turn the camera off, clap again to come back.
-- **Snap vanish** — snap your fingers and dissolve out of frame in particles, then reappear.
+- **Background blur, dim, replace** — the background behind you, blurred, dimmed, or replaced with near-black. The person mask is re-segmented twice a second.
+- **Clap toggle** — clap twice within 600 ms to turn the camera off, clap again to come back. The camera is truly released (LED off) while you are away.
+- **Snap vanish** — snap your fingers and dissolve out of frame in particles over the captured background plate, then reappear.
 - **Wave to pan** — wave to re-centre the frame on you.
-- **Thumbs-up, look-away mute, spotlight** — react, step away, or point the frame where you want it.
-- **Panic key** — one keypress, instantly raw camera. No processing, no trace.
+- **Thumbs-up** — hold a thumbs-up for 400 ms and a 👍 appears for 2.5 seconds.
+- **Look-away mute** — turn away for 2 seconds and the camera pauses with a "Be right back" card.
+- **Palm shield** — hold your palm up for 300 ms and the video hides behind a shield card.
+- **Spotlight** — point at something and the frame centres on your fingertip, then eases back when you lower your hand.
+- **Low-power mode** — face-only: hand gestures off, detection halved, output capped at 480p. For old laptops and long calls.
+- **Panic key** — one keypress (default `P`), instantly raw camera. No processing, no trace.
 - **100% on-device** — face tracking, enhancement and effects all run locally. Your video never leaves your machine.
 <!-- END PANOQ DOCS:features -->
+
+## Use cases
+
+<!-- BEGIN PANOQ DOCS:use-cases -->
+- **Job interviews** — stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.
+- **Online classes and teaching** — move around the whiteboard and the frame follows; point at something and spotlight centres on it.
+- **Streaming and recording** — a framed, enhanced feed with reactions (👍) and a snap vanish for breaks, from any webcam.
+- **Family and friends calls** — look your best on a laptop webcam in a dim room: low-light enhancement plus a clean background blur.
+- **Remote standups** — clap to step away, look away to pause, and never fiddle with camera settings mid-call.
+<!-- END PANOQ DOCS:use-cases -->
+
+## FAQ
+
+<!-- BEGIN PANOQ DOCS:faq -->
+- **Does it work on Zoom and Teams?** Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.
+- **Is my video uploaded anywhere?** No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.
+- **Which browsers?** Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.
+- **Why isn't it in the Chrome Web Store?** No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.
+- **Does it work on mobile?** Yes, an Android app (APK from GitHub Releases). No iOS.
+- **What if it breaks a call?** It can't — any failure returns the raw camera stream, and the panic key (default `P`) turns it off instantly.
+- **Does it work in low light?** The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.
+<!-- END PANOQ DOCS:faq -->
 
 ## Install
 
