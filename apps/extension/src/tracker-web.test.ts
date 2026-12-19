@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DetectRequest, GestureRequest, HostMessage } from '@panoq/core';
+import type { DetectRequest, GestureRequest, HostMessage, SegmentRequest } from '@panoq/core';
 import { TrackerWeb, type TrackerWebTransport } from './tracker-web';
 
 function fakeTransport(): TrackerWebTransport & {
-  posted: Array<DetectRequest | GestureRequest>;
+  posted: Array<DetectRequest | GestureRequest | SegmentRequest>;
   deliver: (msg: HostMessage) => void;
 } {
   const listeners: Array<(msg: HostMessage) => void> = [];
-  const posted: Array<DetectRequest | GestureRequest> = [];
+  const posted: Array<DetectRequest | GestureRequest | SegmentRequest> = [];
   return {
     posted,
     dispose: vi.fn(),
-    postMessage: (msg: DetectRequest | GestureRequest) => {
+    postMessage: (msg: DetectRequest | GestureRequest | SegmentRequest) => {
       posted.push(msg);
     },
     addListener: (fn: (msg: HostMessage) => void) => {
@@ -78,6 +78,27 @@ describe('TrackerWeb', () => {
     tracker.dispose();
     expect(transport.dispose).toHaveBeenCalledTimes(1);
     expect(await tracker.detect(bitmap())).toEqual([]);
+  });
+});
+
+describe('TrackerWeb.segment', () => {
+  it('returns the person mask once the host is ready', async () => {
+    const transport = fakeTransport();
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 100 });
+    await tracker.init();
+    transport.deliver({ type: 'panoq-host-ready' });
+    const mask = new Float32Array([0, 1, 0.5]);
+    const p = tracker.segment(bitmap());
+    transport.deliver({ type: 'panoq-segment-result', id: 1, mask, width: 3, height: 1 });
+    await expect(p).resolves.toEqual({ mask, width: 3, height: 1 });
+  });
+
+  it('returns null when the host never answers a segment', async () => {
+    const transport = fakeTransport();
+    const tracker = new TrackerWeb({ createTransport: () => transport, timeoutMs: 10 });
+    await tracker.init();
+    transport.deliver({ type: 'panoq-host-ready' });
+    await expect(tracker.segment(bitmap())).resolves.toBeNull();
   });
 });
 
