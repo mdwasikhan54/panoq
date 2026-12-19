@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PANOQ_VERSION } from '@panoq/core';
 import { Button, SegmentedControl, Slider, Toggle } from '@panoq/ui-web';
 import '@panoq/ui-web/ui.css';
 import './popup.css';
 import { useSettings } from '../../src/settings-store';
+import { hasHostAccess, requestHostAccess } from '../../src/permissions';
 
 const FEATURE_LABELS = [
   ['clapToggle', 'Clap toggle'],
@@ -20,6 +21,15 @@ const FEATURE_LABELS = [
 function Popup() {
   const [settings, patch] = useSettings();
   const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
+  const [hostAccess, setHostAccess] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    void hasHostAccess().then(setHostAccess);
+  }, []);
+
+  const grantHostAccess = async () => {
+    setHostAccess(await requestHostAccess());
+  };
   const host = location.hostname;
   const siteOn = settings.sites[host] ?? true;
 
@@ -61,6 +71,15 @@ function Popup() {
         </span>
         <span className="panoq-popup__version">v{PANOQ_VERSION}</span>
       </header>
+
+      {hostAccess === false && (
+        <section className="panoq-popup__row panoq-popup__permission">
+          <p>Panoq needs permission to run on video-call sites.</p>
+          <Button variant="secondary" onClick={() => void grantHostAccess()}>
+            Allow on all sites
+          </Button>
+        </section>
+      )}
 
       <section className="panoq-popup__row">
         <Toggle
