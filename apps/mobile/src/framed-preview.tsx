@@ -31,6 +31,7 @@ import {
   LookAwayDetector,
   SHIELD_CARD,
   buildSnapParticles,
+  powerProfile,
   snapParticleAlpha,
   toDetection,
   updateSnapParticle,
@@ -61,6 +62,7 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
   const gesturesRef = useRef<MobileGestures | null>(null);
   const spotlightRef = useRef<NormalizedRect | null>(null);
   const snapRequest = useSharedValue(false);
+  const lowPower = useSharedValue(DEFAULT_SETTINGS.lowPower);
   const plateRequest = useSharedValue(false);
   const snapRef = useRef<MobileSnap | null>(null);
   const [plateBase64, setPlateBase64] = useState<string | null>(null);
@@ -270,7 +272,9 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       // Gesture poll: every 6th frame (~200 ms at 30 fps, the same
       // cadence as the extension). The plugin returns null when it is
       // absent (before prebuild), so nothing reaches JS then.
-      if (frameCount.value % 6 === 0) {
+      // Low power is the face-only profile: the hands plugin is not
+      // polled at all.
+      if (!lowPower.value && frameCount.value % 6 === 0) {
         const raw = callHandsPlugin(frame);
         if (raw != null) runOnJS(onGestures)(raw);
       }
@@ -352,7 +356,8 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
           }
         }
       }
-      if (frameCount.value % 3 === 0) {
+      // Face detection every 3rd frame, every 6th in low power.
+      if (frameCount.value % (lowPower.value ? 6 : 3) === 0) {
         const resized = resize(frame, {
           scale: { width: MODEL_INPUT_SIZE, height: MODEL_INPUT_SIZE },
           pixelFormat: 'rgb',
