@@ -3,6 +3,9 @@
 // network, no platform APIs — the same code runs in the extension,
 // the mobile app and tests.
 export * from './audio';
+export * from './cards';
+export * from './look-away';
+export * from './presence-hold';
 export * from './auto-framer';
 export * from './effects';
 export * from './enhance';
@@ -12,6 +15,7 @@ export * from './one-euro';
 export * from './storage';
 export * from './types';
 export * from './vision-protocol';
+export * from './wave';
 
 export const PANOQ_VERSION = '0.1.0';
 
