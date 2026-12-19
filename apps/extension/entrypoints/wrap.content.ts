@@ -1,5 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
+import { AudioMonitor } from '../src/audio-monitor';
 import { createSettingsMirror, wrapGetUserMedia } from '../src/camera-wrap';
+import { ClapToggle } from '../src/clap-toggle';
 import { FramingPipeline } from '../src/framing-pipeline';
 import { createIframeTransport, TrackerWeb } from '../src/tracker-web';
 
@@ -9,6 +11,8 @@ import { createIframeTransport, TrackerWeb } from '../src/tracker-web';
 // Stage C: each camera track gets a live FramingPipeline — face
 // tracking via the inference-host iframe, AutoFramer smoothing, WebGL2
 // compositor output. Stopping the output track stops the pipeline.
+// Stage D: double-clap toggles the camera with TRUE release — the
+// source track stops (LED off) while the output keeps streaming.
 // Fail-open by design: any failure returns the raw camera stream.
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -20,15 +24,47 @@ export default defineContentScript({
     if ((window as unknown as { __panoqWrapped?: boolean }).__panoqWrapped) return;
     (window as unknown as { __panoqWrapped?: boolean }).__panoqWrapped = true;
 
+    const originalGum = md.getUserMedia.bind(md);
     const mirror = createSettingsMirror(document);
+    // Panic key: instantly turn the extension OFF for this page — stop
+    // every live pipeline and let all future calls through raw.
+    let panicked = false;
+    const pipelinesLive = new Set<FramingPipeline>();
+    document.addEventListener('keydown', (e) => {
+      try {
+        if (e.code === mirror.getSettings().panicKey && !panicked) {
+          panicked = true;
+          for (const pipeline of pipelinesLive) pipeline.stop();
+          pipelinesLive.clear();
+        }
+      } catch {
+        // Never break the page on a keypress.
+      }
+    });
     const pipelines = new WeakMap<MediaStreamTrack, FramingPipeline>();
+    // Processed output -> source + pipeline (the clap toggle needs both).
+    const byOutput = new WeakMap<
+      MediaStreamTrack,
+      { source: MediaStreamTrack; pipeline: FramingPipeline }
+    >();
+    // Source -> clap context, torn down when the stream is released.
+    const clapBySource = new WeakMap<
+      MediaStreamTrack,
+      { monitor: AudioMonitor; audioCtx: AudioContext; clone: MediaStreamTrack }
+    >();
+    let lastVideoConstraints: MediaTrackConstraints | boolean = true;
+    // The source the clap toggle deliberately stopped; its ending must
+    // NOT release the pipeline — the output keeps streaming black.
+    let cameraOffSource: MediaStreamTrack | null = null;
 
     // Per-site override: a hostname the user switched off in the popup
-    // frames nothing, even when the master toggle is on.
+    // frames nothing, even when the master toggle is on. A panicked
+    // page frames nothing at all.
     const getSettings = () => {
       const s = mirror.getSettings();
       const siteOn = s.sites[location.hostname] ?? true;
-      return siteOn ? s : { ...s, framing: { ...s.framing, enabled: false } };
+      if (panicked || !siteOn) return { ...s, framing: { ...s.framing, enabled: false } };
+      return s;
     };
 
     const processVideoTrack = (track: MediaStreamTrack): MediaStreamTrack | null => {
@@ -42,19 +78,92 @@ export default defineContentScript({
           getSettings,
         });
         const out = pipeline.start(track);
-        if (out) pipelines.set(track, pipeline);
+        if (out) {
+          pipelines.set(track, pipeline);
+          pipelinesLive.add(pipeline);
+          byOutput.set(out, { source: track, pipeline });
+        }
         return out;
       } catch {
         return null;
       }
     };
 
-    md.getUserMedia = wrapGetUserMedia(md.getUserMedia.bind(md), {
+    const setupClap = (tracks: MediaStreamTrack[]) => {
+      try {
+        if (!getSettings().features.clapToggle) return;
+        const video = tracks.find((t) => t.kind === 'video');
+        const audio = tracks.find((t) => t.kind === 'audio');
+        if (!video || !audio) return;
+        const entry = byOutput.get(video);
+        if (!entry) return;
+        const { source, pipeline } = entry;
+        const audioCtx = new AudioContext();
+        void audioCtx.resume().catch(() => undefined);
+        // Clone the mic track: Meet's mute sets enabled=false on the
+        // original, which would silence a monitor on it.
+        const clone = audio.clone();
+        const src = audioCtx.createMediaStreamSource(new MediaStream([clone]));
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const toggle = new ClapToggle({
+          releaseCamera: () => {
+            cameraOffSource = source;
+            source.stop();
+            pipeline.setSourceReleased(true);
+          },
+          reacquireCamera: async () => {
+            try {
+              // Original getUserMedia — the wrapped one would recurse.
+              const fresh = await originalGum({ video: lastVideoConstraints, audio: false });
+              const track = fresh.getVideoTracks()[0];
+              if (!track) return null;
+              cameraOffSource = null;
+              pipeline.setSourceReleased(false, track);
+              return track;
+            } catch {
+              return null;
+            }
+          },
+        });
+        const monitor = new AudioMonitor({
+          analyser,
+          onDoubleClap: () => toggle.handleDoubleClap(),
+        });
+        monitor.start();
+        clapBySource.set(source, { monitor, audioCtx, clone });
+      } catch {
+        // Clap is a fun feature — never break the call.
+      }
+    };
+
+    md.getUserMedia = wrapGetUserMedia(originalGum, {
       processVideoTrack,
       getSettings,
-      createStream: (tracks) => new MediaStream(tracks as MediaStreamTrack[]),
+      createStream: (tracks) => {
+        const stream = new MediaStream(tracks as MediaStreamTrack[]);
+        setupClap(tracks as MediaStreamTrack[]);
+        return stream;
+      },
+      onVideoConstraints: (v) => {
+        lastVideoConstraints = v;
+      },
+      isReleaseSuppressed: (source) => source === cameraOffSource,
       onRelease: (source) => {
-        pipelines.get(source)?.stop();
+        const ctx = clapBySource.get(source);
+        if (ctx) {
+          ctx.monitor.stop();
+          ctx.clone.stop();
+          void ctx.audioCtx.close().catch(() => undefined);
+          clapBySource.delete(source);
+        }
+        if (cameraOffSource === source) cameraOffSource = null;
+        const pipeline = pipelines.get(source);
+        if (pipeline) {
+          pipeline.stop();
+          pipelinesLive.delete(pipeline);
+        }
         pipelines.delete(source);
       },
     });
