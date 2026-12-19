@@ -24,6 +24,13 @@ describe('SnapDetector', () => {
     expect(d.update(0.02, 100)).toBe('triggered');
   });
 
+  it('never triggers on a NaN distance, even after an open sample', () => {
+    const s = new SnapDetector();
+    expect(s.update(0.12, 1000)).toBe('idle');
+    expect(s.update(NaN, 1100)).toBe('idle');
+    expect(s.update(0.02, 1150)).toBe('triggered');
+  });
+
   it('does not trigger on a slow close outside the window', () => {
     const d = new SnapDetector();
     expect(d.update(0.12, 0)).toBe('idle');
