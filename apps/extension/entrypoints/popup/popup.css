@@ -1,5 +1,11 @@
-/* Popup shell: dark only, Signal Orange accent, pill shapes. */
+/* Popup shell: dark only, Signal Orange accent, pill shapes.
+ * The popup holds ~17 controls, taller than Chrome's 600 px popup
+ * cap — so the shell is a fixed 360 px wide, capped at 600 px tall,
+ * and scrolls instead of cutting the lower controls off. */
 .panoq-popup {
+  width: 360px;
+  max-height: 600px;
+  overflow-y: auto;
   padding: 16px;
   color: var(--panoq-text);
   font: 400 14px/1.5 "Inter", system-ui, sans-serif;
