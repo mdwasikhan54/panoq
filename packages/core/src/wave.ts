@@ -32,6 +32,9 @@ export class WaveDetector {
 
   /** Feed one wrist-x sample. Returns 'triggered' at most once per wave. `now` is ms. */
   update(x: number, now: number): 'triggered' | null {
+    // A NaN sample cannot trigger by itself, but it poisons the
+    // amplitude math for the whole window. Drop it before storing.
+    if (!Number.isFinite(x)) return null;
     this.samples.push({ x, now });
     const cutoff = now - this.config.windowMs;
     while (this.samples.length > 0 && (this.samples[0]?.now ?? 0) < cutoff) this.samples.shift();
