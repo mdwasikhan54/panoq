@@ -80,8 +80,14 @@ export interface WrapDeps<T extends TrackLike> {
   getSettings: () => PanoqSettings;
   /** Builds the outgoing stream from tracks (injectable for tests). */
   createStream: (tracks: T[]) => MediaStream;
-  /** Runs once when a processed track is released (stopped or source ended). */
+    /** Runs once when a processed track is released (stopped or source ended). */
   onRelease?: (source: T) => void;
+  /** Reports the video constraints of each wrapped call (clap re-acquire needs them). */
+  onVideoConstraints?: (video: MediaTrackConstraints | boolean) => void;
+  /** When true for a source, that source ending does NOT release the
+   *  pipeline — the clap toggle stopped it on purpose and the output
+   *  keeps streaming. A real stop of the processed track always releases. */
+  isReleaseSuppressed?: (source: T) => boolean;
 }
 
 /** Wrap getUserMedia so the page receives the processed stream. */
@@ -99,6 +105,7 @@ export function wrapGetUserMedia<T extends TrackLike>(
     }
     if (!settings.framing.enabled) return stream;
     try {
+      if (constraints.video !== undefined) deps.onVideoConstraints?.(constraints.video);
       const videoTracks = stream.getVideoTracks() as unknown as T[];
       if (videoTracks.length === 0) return stream;
       const audioTracks = stream.getAudioTracks() as unknown as T[];
@@ -127,8 +134,12 @@ export function wrapGetUserMedia<T extends TrackLike>(
 function wrapProcessedTrack<T extends TrackLike>(processed: T, source: T, deps: WrapDeps<T>): T {
   let released = false;
   const originalStop = processed.stop.bind(processed);
-  const release = () => {
+  const release = (fromSourceEnd: boolean) => {
     if (released) return;
+    // Suppression only covers the source-ended path: the clap toggle
+    // stopped the camera on purpose. A real stop always releases, or
+    // the page would think the camera is off while the pipeline leaks.
+    if (fromSourceEnd && deps.isReleaseSuppressed?.(source)) return;
     released = true;
     try {
       originalStop();
@@ -153,8 +164,8 @@ function wrapProcessedTrack<T extends TrackLike>(processed: T, source: T, deps: 
     } catch {
       // ignore a throwing handler
     }
-    release();
+    release(true);
   };
-  processed.stop = release;
+  processed.stop = () => release(false);
   return processed;
 }
