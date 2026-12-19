@@ -61,13 +61,17 @@ function fakeSegmenter() {
   };
 }
 
-function makeHost(toPage: (msg: unknown, transfer?: Transferable[]) => void = () => undefined) {
+function makeHost(
+  toPage: (msg: unknown, transfer?: Transferable[]) => void = () => undefined,
+  retryCooldownMs?: number,
+) {
   return createInferenceHost({
     postToPage: toPage,
     wasmBaseUrl: 'chrome-extension://x/wasm/',
     modelPath: 'chrome-extension://x/models/face.tflite',
     gestureModelPath: 'chrome-extension://x/models/gesture_recognizer.task',
     segmentModelPath: 'chrome-extension://x/models/selfie_segmenter.tflite',
+    retryCooldownMs,
   });
 }
 
@@ -188,5 +192,27 @@ describe('gesture + segment', () => {
     expect(segmenter.masks).toHaveLength(1);
     expect(segmenter.masks[0]!.close).toHaveBeenCalledTimes(1);
     expect(fakeBitmap.close).toHaveBeenCalled();
+  });
+
+  it('retries the segmenter after a failed load', async () => {
+    // Both the GPU and CPU attempts fail on the first load.
+    mocks.createSegmenter.mockRejectedValue(new Error('load failed'));
+    const posted: { msg: unknown; transfer?: Transferable[] }[] = [];
+    const host = makeHost((msg, transfer) => posted.push({ msg, transfer }), 10);
+    await vi.waitFor(() => expect(host.ready).toBe(true));
+    host.handlePageMessage({ type: 'panoq-segment', id: 4, bitmap: fakeBitmap });
+    await vi.waitFor(() =>
+      expect(posted.some((p) => (p.msg as { type?: string }).type === 'panoq-segment-error')).toBe(true),
+    );
+    expect(mocks.createSegmenter).toHaveBeenCalledTimes(2);
+    // The load now succeeds — after the short cooldown, the next
+    // segment request retries it instead of staying dead forever.
+    mocks.createSegmenter.mockResolvedValue(fakeSegmenter());
+    await new Promise((r) => setTimeout(r, 30));
+    host.handlePageMessage({ type: 'panoq-segment', id: 5, bitmap: fakeBitmap });
+    await vi.waitFor(() =>
+      expect(posted.some((p) => (p.msg as { type?: string }).type === 'panoq-segment-result')).toBe(true),
+    );
+    expect(mocks.createSegmenter).toHaveBeenCalledTimes(3);
   });
 });

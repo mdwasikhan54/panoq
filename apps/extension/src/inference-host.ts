@@ -21,6 +21,9 @@ export interface HostDeps {
   modelPath: string;
   gestureModelPath: string;
   segmentModelPath: string;
+  /** How long a failed lazy-model load waits before it may retry
+   *  (default 5 s — a hot retry loop would burn CPU on every poll). */
+  retryCooldownMs?: number;
 }
 
 export interface InferenceHost {
@@ -52,8 +55,10 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
   let vision: Vision | null = null;
   let recognizer: GestureRecognizer | null = null;
   let recognizerLoading: Promise<GestureRecognizer | null> | null = null;
+  let recognizerFailedAt = 0;
   let segmenter: ImageSegmenter | null = null;
   let segmenterLoading: Promise<ImageSegmenter | null> | null = null;
+  let segmenterFailedAt = 0;
 
   const postError = (kind: 'detect' | 'gesture' | 'segment', id: number, message: string) =>
     deps.postToPage({ type: `panoq-${kind}-error`, id, message });
@@ -61,6 +66,10 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
   async function getRecognizer(): Promise<GestureRecognizer | null> {
     if (recognizer) return recognizer;
     if (!recognizerLoading) {
+      // A failed load used to cache its null forever, so gestures
+      // stayed dead for the call. Clear the cache on failure (with a
+      // short cooldown) so a later poll retries the load.
+      if (Date.now() - recognizerFailedAt < (deps.retryCooldownMs ?? 5000)) return null;
       recognizerLoading = (async () => {
         try {
           if (!vision) return null;
@@ -82,6 +91,12 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
           return null;
         }
       })();
+      void recognizerLoading.then((r) => {
+        if (r === null) {
+          recognizerFailedAt = Date.now();
+          recognizerLoading = null;
+        }
+      });
     }
     return recognizerLoading;
   }
@@ -89,6 +104,9 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
   async function getSegmenter(): Promise<ImageSegmenter | null> {
     if (segmenter) return segmenter;
     if (!segmenterLoading) {
+      // Same retry rule as the recognizer: a failed load must not
+      // cache its null forever.
+      if (Date.now() - segmenterFailedAt < (deps.retryCooldownMs ?? 5000)) return null;
       segmenterLoading = (async () => {
         try {
           if (!vision) return null;
@@ -108,6 +126,12 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
           return null;
         }
       })();
+      void segmenterLoading.then((r) => {
+        if (r === null) {
+          segmenterFailedAt = Date.now();
+          segmenterLoading = null;
+        }
+      });
     }
     return segmenterLoading;
   }
