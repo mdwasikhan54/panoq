@@ -16,6 +16,8 @@ export * from './storage';
 export * from './types';
 export * from './vision-protocol';
 export * from './wave';
+export * from './snap-particles';
+export * from './snap-detector';
 
 export const PANOQ_VERSION = '0.1.0';
 
