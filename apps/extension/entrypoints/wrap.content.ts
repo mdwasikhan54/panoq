@@ -3,6 +3,7 @@ import { AudioMonitor } from '../src/audio-monitor';
 import { createSettingsMirror, wrapGetUserMedia } from '../src/camera-wrap';
 import { ClapToggle } from '../src/clap-toggle';
 import { FramingPipeline } from '../src/framing-pipeline';
+import { profileForHostname } from '../src/site-compat';
 import { PHOTO_EVENT, downloadDataURL, photoFilename } from '../src/photo-booth';
 import { createIframeTransport, TrackerWeb } from '../src/tracker-web';
 
@@ -96,6 +97,7 @@ export default defineContentScript({
         const pipeline = new FramingPipeline({
           tracker,
           getSettings,
+          maxOutputHeight: profileForHostname(location.hostname).maxOutputHeight,
         });
         const out = pipeline.start(track);
         if (out) {
