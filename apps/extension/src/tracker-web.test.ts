@@ -105,6 +105,22 @@ describe('TrackerWeb', () => {
     tracker.dispose();
   });
 
+  it('records an init failure instead of dying silently', async () => {
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        throw new Error('no document yet');
+      },
+      readyTimeoutMs: 10,
+    });
+    await tracker.init();
+    expect(tracker.getStatus().ready).toBe(false);
+    expect(tracker.getStatus().lastError).toBe('init failed: no document yet');
+    // No client exists, so detect stays unknown — but it must not throw.
+    expect(await tracker.detect(bitmap())).toBeNull();
+    expect(tracker.getStatus().detects).toBe(0);
+    tracker.dispose();
+  });
+
   it('retries init with a fresh transport when the host never answers', async () => {
     let created = 0;
     const tracker = new TrackerWeb({

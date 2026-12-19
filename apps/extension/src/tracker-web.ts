@@ -85,35 +85,47 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
     // it never answers, retry twice with a fresh iframe. Each attempt
     // waits the full readiness timeout before restarting — a slow
     // load must not be torn down mid-progress (B2).
-    for (let attempt = 0; attempt < 3; attempt++) {
-      this.transport?.dispose?.();
-      this.transport = this.deps.createTransport();
-      this.transport.addListener((msg) => {
-        if (msg.type === 'panoq-host-ready') {
-          this.ready = true;
-          this.lastError = null;
-          this.readyWaiters.splice(0).forEach((fn) => fn());
-        } else if (msg.type === 'panoq-host-error') {
-          this.lastError = msg.message ?? 'worker failed';
-        }
-      });
-      this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
-      await new Promise<void>((resolve) => {
-        if (this.ready) return resolve();
-        const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 15000);
-        this.readyWaiters.push(() => {
-          clearTimeout(timer);
-          resolve();
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        this.transport?.dispose?.();
+        this.transport = this.deps.createTransport();
+        this.transport.addListener((msg) => {
+          if (msg.type === 'panoq-host-ready') {
+            this.ready = true;
+            this.lastError = null;
+            this.readyWaiters.splice(0).forEach((fn) => fn());
+          } else if (msg.type === 'panoq-host-error') {
+            this.lastError = msg.message ?? 'worker failed';
+          }
         });
-      });
-      if (this.ready) {
-        this.clearWatchdog();
-        return;
+        this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
+        await new Promise<void>((resolve) => {
+          if (this.ready) return resolve();
+          const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 15000);
+          this.readyWaiters.push(() => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+        if (this.ready) {
+          this.clearWatchdog();
+          return;
+        }
+        // The host stayed silent for the whole wait — say so, instead
+        // of leaving the diagnostics with "not ready, no error" for
+        // the page's lifetime. A real host error (above) is kept.
+        if (!this.lastError) this.lastError = 'inference host did not answer';
       }
-      // The host stayed silent for the whole wait — say so, instead
-      // of leaving the diagnostics with "not ready, no error" for
-      // the page's lifetime. A real host error (above) is kept.
-      if (!this.lastError) this.lastError = 'inference host did not answer';
+    } catch (err) {
+      // init() used to die here and stay dead silently: start()
+      // swallows init's rejection, so the tracker kept no client, no
+      // error and no detects forever — while the pipeline loop, the
+      // video and the bitmap path all looked healthy (Wasi's Meet
+      // tab, v1.0.3: video playing, bitmaps fine, detects 0,
+      // trackerError null). Record the failure so the diagnostics
+      // name it, and let the watchdog retry — a transient failure
+      // (page not ready yet) can recover on the next attempt.
+      this.lastError = `init failed: ${err instanceof Error ? err.message : String(err)}`;
     }
     // Still not ready: keep a background watchdog so a tracker that
     // failed to load can recover later instead of staying dead for
