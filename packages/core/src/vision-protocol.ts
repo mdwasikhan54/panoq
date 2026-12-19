@@ -35,6 +35,11 @@ export interface HostReady {
   type: 'panoq-host-ready';
 }
 
+export interface HostError {
+  type: 'panoq-host-error';
+  message: string;
+}
+
 /** One recognised hand: the top gesture category + its handedness. */
 export interface GestureResult {
   category: string;
@@ -96,7 +101,8 @@ export type HostMessage =
   | GestureError
   | SegmentResultMsg
   | SegmentError
-  | HostReady;
+  | HostReady
+  | HostError;
 
 export interface VisionTransport {
   postMessage: (msg: DetectRequest | GestureRequest | SegmentRequest, transfer: Transferable[]) => void;
@@ -160,7 +166,7 @@ export class VisionClient {
   }
 
   private onMessage(msg: HostMessage): void {
-    if (msg.type === 'panoq-host-ready') return;
+    if (msg.type === 'panoq-host-ready' || msg.type === 'panoq-host-error') return;
     const p = this.pending.get(msg.id);
     if (!p) return;
     clearTimeout(p.timer);
