@@ -72,6 +72,7 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section id="how" class="steps reveal">
+    <p class="kicker">(01) — Get going</p>
     <h2>How it works</h2>
     <p class="section__lede">Three steps, about two minutes. No account, no sign-up, no payment.</p>
     <ol class="steps__grid">
@@ -118,6 +119,7 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section id="features" class="features reveal">
+    <p class="kicker">(02) — The toolbox</p>
     <h2>What Panoq does</h2>
     <div class="features__grid">
       <article class="reveal">
@@ -160,6 +162,7 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section class="deep reveal">
+    <p class="kicker">(03) — The details</p>
     <h2>Under the hood</h2>
     <p class="section__lede">What each part actually does — no magic, just your machine doing the work.</p>
     <div class="deep__row reveal">
@@ -220,20 +223,88 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section id="fun" class="fun reveal">
+    <p class="kicker">(04) — Play with it</p>
     <h2>Fun built in</h2>
-    <ul class="fun__chips">
-      <li>Clap toggle</li>
-      <li>Snap vanish</li>
-      <li>Wave to pan</li>
-      <li>Thumbs-up</li>
-      <li>Look-away mute</li>
-      <li>Palm shield</li>
-      <li>Spotlight</li>
-      <li>Photo booth</li>
-    </ul>
+    <p class="section__lede">Eight gestures and controls that actually do things on a call — each one animated, like the real thing.</p>
+    <div class="fun__grid">
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--clap" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="ic-clap-l"><path d="M19 12v14a5 5 0 0 0 5 5h1a4 4 0 0 0 4-4V13" /><path d="M19 18l-4-3" /></g>
+            <g class="ic-clap-r"><path d="M29 12v14a5 5 0 0 1-5 5h-1a4 4 0 0 1-4-4V13" /><path d="M29 18l4-3" /></g>
+            <path d="M24 6v2M18 8l1.5 1.5M30 8l-1.5 1.5" />
+          </svg>
+        </span>
+        <h3>Clap toggle</h3><p>Clap twice to switch the camera off, clap again to come back.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--snap" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 14v10a6 6 0 0 0 6 6h2a4 4 0 0 0 4-4v-4" /><path d="M24 20l-5-4" />
+            <circle class="ic-particle" cx="36" cy="12" r="1.6" fill="currentColor" stroke="none" />
+            <circle class="ic-particle" cx="40" cy="20" r="1.6" fill="currentColor" stroke="none" />
+            <circle class="ic-particle" cx="34" cy="6" r="1.6" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <h3>Snap vanish</h3><p>Snap and dissolve out of frame in particles, then reappear.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--wave" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="ic-wave"><path d="M24 38V20" /><path d="M24 20v-6M24 20l-5-5M24 20l5-5M24 20l-8-2M24 20l8-2" /><path d="M20 38h8" /></g>
+          </svg>
+        </span>
+        <h3>Wave to pan</h3><p>Wave to re-centre the frame on you.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--thumb" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="ic-thumb"><path d="M16 24v-6a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2h6a3 3 0 0 1 3 3v3a9 9 0 0 1-9 9h-6a4 4 0 0 1-4-4z" /><path d="M16 24h-3a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h3" /></g>
+          </svg>
+        </span>
+        <h3>Thumbs-up</h3><p>Hold a thumbs-up and a reaction appears for 2.5 seconds.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--eye" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="ic-eye"><path d="M6 24c6-7 12-10 18-10s12 3 18 10c-6 7-12 10-18 10S12 31 6 24z" /><circle cx="24" cy="24" r="4" /></g>
+            <path d="M10 10l28 28" />
+          </svg>
+        </span>
+        <h3>Look-away mute</h3><p>Turn away for 2 seconds and the call sees a “Be right back” card.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--palm" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="ic-shield"><path d="M24 6l12 4v10c0 9-5 15-12 18C17 35 12 29 12 20V10z" /></g>
+            <path d="M24 18v10M24 18l-4-3M24 18l4-3M20 28h8" />
+          </svg>
+        </span>
+        <h3>Palm shield</h3><p>Hold your palm up and the video hides behind a shield card.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--spot" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 10v12a5 5 0 0 0 5 5h1a4 4 0 0 0 4-4v-3" /><path d="M24 16l-4-3" />
+            <path class="ic-beam" d="M24 34l-5 8M24 34l5 8M24 34v8" />
+          </svg>
+        </span>
+        <h3>Spotlight</h3><p>Point at something and the frame centres on your fingertip.</p>
+      </article>
+      <article class="fun__item reveal">
+        <span class="fun__icon fun__icon--cam" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="8" y="16" width="26" height="18" rx="4" /><circle cx="21" cy="25" r="5" /><path d="M14 16l2-4h8l2 4" /><path d="M34 20l6-3v14l-6-3" />
+            <path class="ic-flash" d="M21 18l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <h3>Photo booth</h3><p>Capture a framed PNG of yourself from the call.</p>
+      </article>
+    </div>
   </section>
 
   <section id="compare" class="compare reveal">
+    <p class="kicker">(05) — The difference</p>
     <h2>Panoq vs doing it by hand</h2>
     <p class="section__lede">The honest difference: what changes on your next call.</p>
     <table>
@@ -253,6 +324,7 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section id="use-cases" class="use-cases reveal">
+    <p class="kicker">(06) — In real life</p>
     <h2>Where it helps</h2>
     <div class="features__grid">
       <article class="reveal"><h3>Job interviews</h3><p>Stay centred and well-lit without a studio, on Meet, Zoom or Teams. The interviewer sees you, not your ceiling.</p></article>
@@ -264,32 +336,126 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section id="install" class="install reveal">
+    <p class="kicker">(07) — Get it</p>
     <h2>Install</h2>
-    <p>Manual download from GitHub Releases — no stores, no accounts, no money.</p>
+    <p class="section__lede">Manual download from GitHub Releases — no stores, no accounts, no money.</p>
     <div class="install__grid">
-      <article class="reveal"><h3>Chrome / Brave / Edge</h3><p>Download the ZIP, load unpacked. Same extension ID on every reinstall.</p><a href="/install/chrome/">Chrome guide →</a></article>
-      <article class="reveal"><h3>Firefox</h3><p>Free unlisted signing — installs permanently, no public listing.</p><a href="/install/firefox/">Firefox guide →</a></article>
-      <article class="reveal"><h3>Android</h3><p>In progress — the APK follows the first real Android build.</p><a href="/install/android/">Android guide →</a></article>
+      <article class="install__card install__card--chrome reveal">
+        <div class="install__marks" aria-hidden="true">
+          <svg viewBox="0 0 32 32" class="mark mark--chrome"><circle cx="16" cy="16" r="12" fill="none" stroke="#EA4335" stroke-width="4.5" stroke-dasharray="25.1 50.3" /><circle cx="16" cy="16" r="12" fill="none" stroke="#FBBC05" stroke-width="4.5" stroke-dasharray="25.1 50.3" transform="rotate(120 16 16)" /><circle cx="16" cy="16" r="12" fill="none" stroke="#34A853" stroke-width="4.5" stroke-dasharray="25.1 50.3" transform="rotate(240 16 16)" /><circle cx="16" cy="16" r="5.5" fill="#4285F4" /></svg>
+          <svg viewBox="0 0 32 32" class="mark mark--brave"><circle cx="16" cy="16" r="13" fill="none" stroke="#FB542B" stroke-width="2.5" /><path d="M16 7l2.4 4.6 5 .8-3.6 3.4.9 5-4.7-2.6-4.7 2.6.9-5L8.6 12.4l5-.8z" fill="#FB542B" /></svg>
+          <svg viewBox="0 0 32 32" class="mark mark--edge"><path d="M4 20c4-6 8-9 12-9s8 3 12 9c-4 2-8 3-12 3s-8-1-12-3z" fill="#0EA5E9" /><path d="M4 20c4 2 8 3 12 3s8-1 12-3" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" /></svg>
+        </div>
+        <h3>Chrome / Brave / Edge</h3>
+        <p class="install__tag">Same extension ID on every reinstall.</p>
+        <span class="install__badge">v1.0.0</span>
+        <ol class="install__steps">
+          <li>Download the Chrome ZIP from Releases</li>
+          <li>Unzip, open <code>chrome://extensions</code>, turn on Developer mode</li>
+          <li>Load unpacked and pin Panoq in the toolbar</li>
+        </ol>
+        <a class="button button--primary install__btn" href="https://github.com/mdwasikhan54/panoq/releases">Download v1.0.0</a>
+        <a class="install__guide" href="/install/chrome/">Full Chrome guide →</a>
+      </article>
+      <article class="install__card install__card--firefox reveal">
+        <div class="install__marks" aria-hidden="true">
+          <svg viewBox="0 0 32 32" class="mark mark--firefox"><circle cx="16" cy="16" r="13" fill="#FF7139" /><path d="M16 6c5 2 8 6 8 11a8 8 0 1 1-16 0c0-3 1-5 3-7 0 2 1 3 2 3 0-2 1-5 3-7z" fill="#FFBD4F" /><circle cx="13" cy="17" r="1.4" fill="#20123A" /><circle cx="20" cy="17" r="1.4" fill="#20123A" /></svg>
+        </div>
+        <h3>Firefox</h3>
+        <p class="install__tag">Free unlisted signing — installs permanently, no public listing.</p>
+        <span class="install__badge">v1.0.0</span>
+        <ol class="install__steps">
+          <li>Download the Firefox ZIP from Releases</li>
+          <li>Open <code>about:debugging#/runtime/this-firefox</code></li>
+          <li>Load Temporary Add-on and allow it on all sites</li>
+        </ol>
+        <a class="button button--primary install__btn" href="https://github.com/mdwasikhan54/panoq/releases">Download v1.0.0</a>
+        <a class="install__guide" href="/install/firefox/">Full Firefox guide →</a>
+      </article>
+      <article class="install__card install__card--android reveal">
+        <div class="install__marks" aria-hidden="true">
+          <svg viewBox="0 0 32 32" class="mark mark--android"><path d="M10 8l2 3M22 8l-2 3" stroke="#3DDC84" stroke-width="2" stroke-linecap="round" /><path d="M7 14a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z" fill="#3DDC84" /><circle cx="12.5" cy="17" r="1.3" fill="#0A0A0A" /><circle cx="19.5" cy="17" r="1.3" fill="#0A0A0A" /></svg>
+        </div>
+        <h3>Android</h3>
+        <p class="install__tag">The app is built — the APK follows the first real build.</p>
+        <span class="install__badge install__badge--muted">In progress</span>
+        <ol class="install__steps">
+          <li>Download the APK from Releases when it lands</li>
+          <li>Allow “Install unknown apps” for your browser</li>
+          <li>Open Panoq and grant the Camera permission</li>
+        </ol>
+        <a class="button button--secondary install__btn" href="/install/android/">See the Android guide</a>
+        <a class="install__guide" href="/changelog/">Why it is not out yet →</a>
+      </article>
     </div>
   </section>
 
   <section id="faq" class="faq reveal">
+    <p class="kicker">(08) — Asked &amp; answered</p>
     <h2>Questions</h2>
-    <article><h3>Does it work on Zoom and Teams?</h3><p>Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.</p></article>
-    <article><h3>Is my video uploaded anywhere?</h3><p>No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.</p></article>
-    <article><h3>Which browsers?</h3><p>Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.</p></article>
-    <article><h3>Why isn't it in the Chrome Web Store?</h3><p>No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.</p></article>
-    <article><h3>Does it work on mobile?</h3><p>Yes, an Android app (APK from GitHub Releases). No iOS.</p></article>
-    <article><h3>What if it breaks a call?</h3><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></article>
-    <article><h3>Does it work in low light?</h3><p>The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.</p></article>
-    <article><h3>Which Firefox version do I need?</h3><p>Firefox 128 or newer — the camera wrap uses the MAIN world, which landed in Firefox 128. When the extension loads, grant it permission to run on video-call sites from the popup (“Allow on all sites”).</p></article>
-    <article><h3>Does it work in Safari?</h3><p>No — Safari is out of scope. Chrome, Brave, Edge and Firefox (128+) are supported.</p></article>
-    <article><h3>My laptop is managed — Developer mode is blocked. What now?</h3><p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the signed release build installs permanently.</p></article>
-    <article><h3>Is the Android app out yet?</h3><p>Not yet. The Android app is built alongside the extension, and the APK follows the first real Android build — the release notes say so plainly until it lands. No iOS.</p></article>
-    <article><h3>Does it cost anything?</h3><p>No. Panoq is free and open source under the MIT licence — no payments, no accounts, no stores, no money spent anywhere.</p></article>
-    <article><h3>How do I update it?</h3><p>Download the new ZIP from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a> and load it the same way — the pinned extension key keeps the same extension ID. The extension never updates itself and never phones home; it only checks Releases when you ask it to.</p></article>
-    <article><h3>Can I turn it off instantly?</h3><p>Yes. Press the panic key (default <code>P</code>) for an instant raw camera, or switch the extension off in the popup — off means the camera passes through raw, with no processing at all.</p></article>
-    <article><h3>Where do I get help or report a bug?</h3><p>Open an issue on <a href="https://github.com/mdwasikhan54/panoq/issues">GitHub</a> — bugs, questions and ideas all live there.</p></article>
+    <p class="section__lede">Tap a question — one opens at a time.</p>
+    <div class="faq__list">
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Does it work on Zoom and Teams?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Yes — Panoq wraps the browser's camera, so it works on any site where the webcam opens: Meet, Zoom, Teams, Messenger, WhatsApp Web, OmeTV, any site.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Is my video uploaded anywhere?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>No. Everything runs on your device — no backend, no telemetry, no video leaving your machine, ever.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Which browsers?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Chrome, Brave, Edge and Firefox (128+). Safari is out of scope.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Why isn't it in the Chrome Web Store?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>No stores, no money spent anywhere. You install it by hand from GitHub Releases — the guides are on this site.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Does it work on mobile?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Yes, an Android app (APK from GitHub Releases). No iOS.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>What if it breaks a call?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>It can't — any failure returns the raw camera stream, and the panic key (default <code>P</code>) turns it off instantly.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Does it work in low light?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>The enhancement presets (Auto, Low-light, Crisp) lift a dim webcam, and the 1080p-to-720p downscale is free noise reduction.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Which Firefox version do I need?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Firefox 128 or newer — the camera wrap uses the MAIN world, which landed in Firefox 128. When the extension loads, grant it permission to run on video-call sites from the popup (“Allow on all sites”).</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Does it work in Safari?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>No — Safari is out of scope. Chrome, Brave, Edge and Firefox (128+) are supported.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>My laptop is managed — Developer mode is blocked. What now?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>On a school or work laptop, Developer mode is sometimes blocked by policy, and the Chrome install needs it. There is no way around a policy block from our side — ask your admin, or use Firefox, where the signed release build installs permanently.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Is the Android app out yet?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Not yet. The Android app is built alongside the extension, and the APK follows the first real Android build — the release notes say so plainly until it lands. No iOS.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Does it cost anything?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>No. Panoq is free and open source under the MIT licence — no payments, no accounts, no stores, no money spent anywhere.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>How do I update it?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Download the new ZIP from <a href="https://github.com/mdwasikhan54/panoq/releases">GitHub Releases</a> and load it the same way — the pinned extension key keeps the same extension ID. The extension never updates itself and never phones home; it only checks Releases when you ask it to.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Can I turn it off instantly?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Yes. Press the panic key (default <code>P</code>) for an instant raw camera, or switch the extension off in the popup — off means the camera passes through raw, with no processing at all.</p></div>
+      </div>
+      <div class="faq__item">
+        <button class="faq__q" type="button" aria-expanded="false"><span>Where do I get help or report a bug?</span><span class="faq__plus" aria-hidden="true">+</span></button>
+        <div class="faq__a"><p>Open an issue on <a href="https://github.com/mdwasikhan54/panoq/issues">GitHub</a> — bugs, questions and ideas all live there.</p></div>
+      </div>
+    </div>
   </section>
 
   <section class="privacy reveal">
@@ -502,6 +668,60 @@ import Base from '../layouts/Base.astro';
   .features__grid h3, .install__grid h3 { margin: 0 0 8px; font-size: 17px; }
   .features__grid p, .install__grid p { margin: 0; color: var(--muted); font-size: 15px; }
   .install__grid a { display: inline-block; margin-top: 12px; }
+  /* ---- Install cards: browser identity, badge, steps, download ---- */
+  .install__card { display: flex; flex-direction: column; }
+  .install__grid .install__card--chrome {
+    background:
+      linear-gradient(var(--surface), var(--surface)) padding-box,
+      linear-gradient(90deg, #EA4335, #FBBC05, #34A853, #4285F4) border-box;
+    border: 1px solid transparent;
+  }
+  .install__grid .install__card--firefox { border-top: 3px solid #FF7139; }
+  .install__grid .install__card--android { border-top: 3px solid #3DDC84; }
+  .install__marks { display: flex; gap: 10px; margin-bottom: 14px; }
+  .install__marks .mark { width: 40px; height: 40px; transition: transform 0.25s ease; }
+  .install__card:hover .mark { transform: scale(1.1) rotate(-4deg); }
+  .install__tag { margin: 0; }
+  .install__badge {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 12px;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font: 600 12px/1.6 "JetBrains Mono", monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .install__badge--muted { border-color: var(--outline); color: var(--muted); }
+  .install__steps { list-style: none; padding: 0; margin: 16px 0; counter-reset: istep; }
+  .install__steps li {
+    counter-increment: istep;
+    position: relative;
+    padding-left: 34px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .install__steps li::before {
+    content: counter(istep);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surfaceContainer);
+    border: 1px solid var(--outline);
+    color: var(--primary);
+    font: 700 12px/24px "DotGothic16", monospace;
+    text-align: center;
+  }
+  .install__steps code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+  .install__grid .install__btn { margin-top: auto; align-self: flex-start; }
+  .install__guide { font-size: 15px; }
   .feature__icon {
     display: inline-flex;
     align-items: center;
@@ -529,30 +749,72 @@ import Base from '../layouts/Base.astro';
   .install__grid article:nth-child(2) { transition-delay: 0.08s; }
   .install__grid article:nth-child(3) { transition-delay: 0.16s; }
 
-  /* ---- Fun strip ---- */
-  .fun__chips {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-  }
-  .fun__chips li {
+  /* ---- Fun built in: animated icon cards ---- */
+  .fun {
+    background: linear-gradient(180deg, #0d0d10, #111114);
     border: 1px solid var(--outline);
+    border-radius: 20px;
+    padding: 28px 24px;
+  }
+  .fun h2 { margin-top: 0; }
+  .fun .kicker { margin-top: 0; }
+  .fun__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .fun__item {
     background: var(--surface);
-    color: var(--text);
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 14px;
-    font-weight: 600;
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid var(--outline);
+    border-radius: 16px;
+    padding: 18px;
+    transition: opacity 0.7s ease, transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   }
-  .fun__chips li:hover {
+  .fun__item:hover {
+    transform: translateY(-4px);
     border-color: var(--primary);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(255, 90, 31, 0.2);
+    box-shadow: 0 12px 32px rgba(255, 90, 31, 0.18);
   }
+  .fun__item h3 { margin: 0 0 6px; font-size: 16px; }
+  .fun__item p { margin: 0; color: var(--muted); font-size: 14px; }
+  .fun__icon {
+    display: inline-flex;
+    width: 52px;
+    height: 52px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: var(--surfaceContainer);
+    border: 1px solid var(--outline);
+    color: var(--primary);
+    margin-bottom: 12px;
+  }
+  .fun__icon svg { width: 36px; height: 36px; overflow: visible; }
+  .fun__icon svg g, .fun__icon svg circle { transform-box: fill-box; }
+  @keyframes clapIn { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+  @keyframes clapInR { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
+  .ic-clap-l { animation: clapIn 1.2s ease-in-out infinite; }
+  .ic-clap-r { animation: clapInR 1.2s ease-in-out infinite; }
+  @keyframes snapBurst {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    70% { opacity: 0; transform: translate(5px, -7px) scale(1.7); }
+    100% { opacity: 0; transform: translate(5px, -7px) scale(1.7); }
+  }
+  .fun__icon--snap .ic-particle { animation: snapBurst 1.4s ease-out infinite; }
+  .fun__icon--snap .ic-particle:nth-of-type(2) { animation-delay: 0.15s; }
+  .fun__icon--snap .ic-particle:nth-of-type(3) { animation-delay: 0.3s; }
+  @keyframes waveSway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+  .ic-wave { transform-origin: 50% 100%; animation: waveSway 1.6s ease-in-out infinite; }
+  @keyframes thumbBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  .ic-thumb { animation: thumbBob 1.4s ease-in-out infinite; }
+  @keyframes eyeBlink { 0%, 88%, 100% { transform: scaleY(1); } 92%, 96% { transform: scaleY(0.12); } }
+  .ic-eye { transform-origin: center; animation: eyeBlink 3.2s ease-in-out infinite; }
+  @keyframes shieldPulse { 0%, 100% { opacity: 0.65; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+  .ic-shield { transform-origin: center; animation: shieldPulse 1.8s ease-in-out infinite; }
+  @keyframes beamSweep { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+  .ic-beam { transform-origin: 50% 0%; animation: beamSweep 1.8s ease-in-out infinite; }
+  @keyframes camFlash { 0%, 80%, 100% { opacity: 0; } 85%, 92% { opacity: 1; } }
+  .ic-flash { animation: camFlash 2.4s ease-in-out infinite; }
 
   .privacy p { max-width: 620px; color: var(--muted); }
   .section__lede { max-width: 620px; color: var(--muted); margin: -8px 0 24px; }
@@ -669,9 +931,136 @@ import Base from '../layouts/Base.astro';
   .cta .hero__actions { justify-content: center; }
   .how__diagram { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0 12px; }
   .how__caption { max-width: 620px; color: var(--muted); font-size: 14px; }
-  .faq article { margin: 0 0 20px; }
-  .faq h3 { margin: 0 0 4px; font-size: 17px; }
-  .faq p { margin: 0; color: var(--muted); font-size: 15px; }
+  /* ---- FAQ accordion ---- */
+  .faq__list { display: flex; flex-direction: column; gap: 10px; }
+  .faq__item {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .faq__item:hover { border-color: rgba(255, 90, 31, 0.5); }
+  .faq__item.open { border-color: var(--primary); box-shadow: 0 8px 28px rgba(255, 90, 31, 0.14); }
+  .faq__q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 16px 18px;
+    background: none;
+    border: 0;
+    color: var(--text);
+    font: 700 17px/1.4 "DotGothic16", monospace;
+    text-align: left;
+    cursor: pointer;
+  }
+  .faq__plus {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--outline);
+    color: var(--primary);
+    font: 700 18px/26px "Inter", sans-serif;
+    text-align: center;
+    transition: transform 0.3s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .faq__item.open .faq__plus {
+    transform: rotate(45deg);
+    background: var(--primary);
+    color: var(--onPrimary);
+    border-color: var(--primary);
+  }
+  .faq__a { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.45s ease, opacity 0.3s ease; }
+  .faq__item.open .faq__a { opacity: 1; }
+  .faq__a p { margin: 0; padding: 0 18px 18px; color: var(--muted); font-size: 15px; }
+  .faq__a code { background: var(--surfaceContainer); padding: 2px 6px; border-radius: 6px; color: var(--text); }
+  /* ---- Round 2: every section its own treatment ---- */
+  .kicker {
+    margin: 56px 0 0;
+    color: var(--primary);
+    font: 600 13px/1 "JetBrains Mono", monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .kicker + h2 { margin-top: 10px; }
+
+  /* Stats: per-stat top accent + hover lift */
+  .stat { position: relative; overflow: hidden; transition: transform 0.25s ease, border-color 0.25s ease; }
+  .stat::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); }
+  .stat:nth-child(2)::before { background: #ff8a4d; }
+  .stat:nth-child(3)::before { background: #ffb37a; }
+  .stat:nth-child(4)::before { background: #ffd1a8; }
+  .stat:hover { transform: translateY(-2px); border-color: var(--primary); }
+
+  /* Steps: dashed connector behind the numbered circles */
+  .steps__grid { position: relative; }
+  .steps__grid::before {
+    content: "";
+    position: absolute;
+    top: 40px;
+    left: 16%;
+    right: 16%;
+    border-top: 2px dashed rgba(255, 90, 31, 0.35);
+    z-index: 0;
+  }
+  .steps__grid li { position: relative; z-index: 1; }
+
+  /* How-it-works diagram: its own framed panel */
+  .how {
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 20px;
+    padding: 24px;
+  }
+  .how h2 { margin-top: 0; }
+
+  /* Features: each card its own icon treatment + hover motion */
+  .features .features__grid article:nth-child(1) .feature__icon { background: var(--primary); color: var(--onPrimary); border-color: var(--primary); }
+  .features .features__grid article:nth-child(2) .feature__icon { border-style: dashed; border-radius: 50%; }
+  .features .features__grid article:nth-child(3) .feature__icon { border-radius: 50%; background: transparent; }
+  .features .features__grid article:nth-child(4) .feature__icon { background: linear-gradient(135deg, rgba(255, 90, 31, 0.35), rgba(255, 90, 31, 0.08)); }
+  .features .features__grid article:nth-child(5) .feature__icon { border-radius: 4px; }
+  .features .features__grid article:nth-child(6) .feature__icon { box-shadow: 0 0 0 4px rgba(255, 90, 31, 0.12); }
+  .features .features__grid article:nth-child(2):hover { transform: translateY(-4px) rotate(-0.8deg); }
+  .features .features__grid article:nth-child(3):hover { transform: scale(1.02); }
+  .features .features__grid article:nth-child(4):hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(255, 90, 31, 0.28); }
+  .features .features__grid article:nth-child(5):hover { transform: translate(3px, -3px); }
+  @keyframes iconPulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(255, 90, 31, 0.12); } 50% { box-shadow: 0 0 0 8px rgba(255, 90, 31, 0.22); } }
+  .features .features__grid article:nth-child(6):hover .feature__icon { animation: iconPulse 1s ease-in-out infinite; }
+
+  /* Deep dives: each visual its own treatment */
+  .deep__row:nth-of-type(1) .deep__visual { border-style: dashed; }
+  .deep__row:nth-of-type(2) .deep__visual { background: linear-gradient(135deg, rgba(255, 90, 31, 0.16), rgba(255, 90, 31, 0.03)); }
+  .deep__row:nth-of-type(3) .deep__visual span { animation: glowPulse 4s ease-in-out infinite; }
+  .deep__row:nth-of-type(4) .deep__visual { background: var(--primary); }
+  .deep__row:nth-of-type(4) .deep__visual span, .deep__row:nth-of-type(4) .deep__visual p { color: var(--onPrimary); }
+
+  /* Use cases: coloured top accent, one per card */
+  .use-cases .features__grid article { border-top: 3px solid var(--primary); }
+  .use-cases .features__grid article:nth-child(2) { border-top-color: #ff8a4d; }
+  .use-cases .features__grid article:nth-child(3) { border-top-color: #ffb37a; }
+  .use-cases .features__grid article:nth-child(4) { border-top-color: #ffd1a8; }
+  .use-cases .features__grid article:nth-child(5) { border-top-color: rgba(255, 90, 31, 0.4); }
+
+  /* Privacy: centred dashed panel */
+  .privacy {
+    text-align: center;
+    margin-top: 56px;
+    padding: 32px 24px;
+    border: 1px dashed rgba(255, 90, 31, 0.45);
+    border-radius: 20px;
+    background: rgba(255, 90, 31, 0.05);
+  }
+  .privacy h2::after { margin-left: auto; margin-right: auto; }
+  .privacy p { margin-left: auto; margin-right: auto; }
+
+  /* Final CTA: breathing orange glow */
+  @keyframes ctaGlow { 0%, 100% { box-shadow: 0 0 48px rgba(255, 90, 31, 0.12); } 50% { box-shadow: 0 0 72px rgba(255, 90, 31, 0.26); } }
+  .cta { animation: ctaGlow 5s ease-in-out infinite; }
+
   .use-cases .features__grid { margin-top: 4px; }
   @media (max-width: 640px) {
     h1 { font-size: 40px; }
@@ -682,6 +1071,7 @@ import Base from '../layouts/Base.astro';
     .stats { grid-template-columns: repeat(2, 1fr); }
     .demo__stage { height: 180px; }
     .steps__grid { grid-template-columns: 1fr; }
+    .steps__grid::before { display: none; }
     .deep__row, .deep__row:nth-child(even) { grid-template-columns: 1fr; }
     .deep__visual { order: -1; padding: 16px 12px; }
     .compare { overflow-x: auto; }
