@@ -159,7 +159,13 @@ export function createInferenceHost(deps: HostDeps): InferenceHost {
       const id = m.id ?? 0;
       const bitmap = m.bitmap;
       if (m.type === 'panoq-detect') {
-        if (!detector) return postError('detect', id, 'detector not ready');
+        if (!detector) {
+          // The bitmap was transferred to this host — close the copy
+          // here, or it leaks: the early return skips the finally
+          // below that closes it on the normal path.
+          bitmap.close();
+          return postError('detect', id, 'detector not ready');
+        }
         try {
           const result = detector.detectForVideo(bitmap, performance.now());
           const boxes = (result.detections ?? []).map((d) => ({

@@ -121,6 +121,31 @@ describe('TrackerWeb', () => {
     tracker.dispose();
   });
 
+  it('fails fast when the host reports an error instead of waiting out the timeout', async () => {
+    const transports = [fakeTransport(), fakeTransport(), fakeTransport()];
+    let n = 0;
+    const tracker = new TrackerWeb({
+      createTransport: () => {
+        const t = transports[n++]!;
+        // Each attempt's host answers with an error as soon as its
+        // listener is attached (the setTimeout fires after init's
+        // synchronous setup, well before the 5 s wait elapses).
+        setTimeout(() => t.deliver({ type: 'panoq-host-error', message: 'wasm failed' }), 0);
+        return t;
+      },
+      timeoutMs: 100,
+      readyTimeoutMs: 5000,
+    });
+    const start = Date.now();
+    await tracker.init();
+    // Without the drain, init would burn 3 x 5 s of silent waiting.
+    expect(Date.now() - start).toBeLessThan(2000);
+    expect(tracker.getStatus().ready).toBe(false);
+    expect(tracker.getStatus().lastError).toBe('wasm failed');
+    expect(n).toBe(3);
+    tracker.dispose();
+  });
+
   it('retries init with a fresh transport when the host never answers', async () => {
     let created = 0;
     const tracker = new TrackerWeb({

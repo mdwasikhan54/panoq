@@ -16,7 +16,9 @@ export interface TrackerWebTransport extends VisionTransport {
 export interface TrackerWebDeps {
   /** Creates the iframe host channel (injectable for tests). */
   createTransport: () => TrackerWebTransport;
-  /** Per-detect timeout (default 500 ms, from the VisionClient). */
+  /** Per-detect timeout (default 1500 ms — a CPU-fallback detect
+   *  can take over 500 ms, and timing it out just to retry is worse
+   *  than waiting for the real result). */
   timeoutMs?: number;
   /** How long init waits for host-ready before proceeding anyway
    *  (default 15 s — a first model load on a slow machine needs it;
@@ -34,6 +36,9 @@ export function createIframeTransport(iframeUrl: string, doc: Document = documen
   iframe.src = iframeUrl;
   iframe.style.display = 'none';
   doc.documentElement.appendChild(iframe);
+  // Frames go to the extension origin only, never '*' — the iframe
+  // URL is an extension URL, so its origin is the extension itself.
+  const targetOrigin = new URL(iframeUrl, doc.baseURI).origin;
   const listeners: Array<(msg: HostMessage) => void> = [];
   const onMessage = (ev: MessageEvent) => {
     if (ev.source !== iframe.contentWindow) return;
@@ -43,7 +48,7 @@ export function createIframeTransport(iframeUrl: string, doc: Document = documen
   doc.defaultView?.addEventListener('message', onMessage);
   return {
     postMessage: (msg, transfer) => {
-      iframe.contentWindow?.postMessage(msg, '*', transfer);
+      iframe.contentWindow?.postMessage(msg, targetOrigin, transfer);
     },
     addListener: (fn) => {
       listeners.push(fn);
@@ -96,9 +101,13 @@ export class TrackerWeb implements Tracker<ImageBitmap> {
             this.readyWaiters.splice(0).forEach((fn) => fn());
           } else if (msg.type === 'panoq-host-error') {
             this.lastError = msg.message ?? 'worker failed';
+            // A host error is a final answer for this attempt — wake
+            // the readiness wait at once instead of burning the whole
+            // 15 s timeout (x3 attempts) before the retry can start.
+            this.readyWaiters.splice(0).forEach((fn) => fn());
           }
         });
-        this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 500);
+        this.client = new VisionClient(this.transport, this.deps.timeoutMs ?? 1500);
         await new Promise<void>((resolve) => {
           if (this.ready) return resolve();
           const timer = setTimeout(() => resolve(), this.deps.readyTimeoutMs ?? 15000);

@@ -138,6 +138,9 @@ describe('createInferenceHost', () => {
     host.handlePageMessage({ type: 'panoq-detect', id: 7, bitmap: fakeBitmap });
     expect(toPage).toEqual([{ type: 'panoq-detect-error', id: 7, message: 'detector not ready' }]);
     expect(host.ready).toBe(false);
+    // The transferred bitmap is the host's copy — the early error
+    // must still close it, or every frame during init leaks.
+    expect(fakeBitmap.close).toHaveBeenCalled();
   });
 
   it('ignores unknown messages and messages without a bitmap', async () => {

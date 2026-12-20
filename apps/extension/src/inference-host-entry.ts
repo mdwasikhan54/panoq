@@ -20,7 +20,10 @@ const host = createInferenceHost({
 
 window.addEventListener('message', (ev) => {
   // Only the wrapper page (this iframe's parent) may drive the host —
-  // any other window's message is ignored.
+  // any other window's message is ignored. The origin must also match
+  // the one the wrapper passed in the URL — source alone is not
+  // enough, a page could embed this iframe from another origin.
   if (ev.source !== window.parent) return;
+  if (pageOrigin !== '*' && ev.origin !== pageOrigin) return;
   host.handlePageMessage(ev.data);
 });

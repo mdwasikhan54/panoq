@@ -126,7 +126,7 @@ export class FramingPipeline {
       video.playsInline = true;
       video.srcObject = new MediaStream([source]);
       void video.play().catch(() => undefined);
-      const canvas = document.createElement('canvas');
+      let canvas = document.createElement('canvas');
       let compositor: WebGLCompositor | null = null;
       try {
         compositor = this.deps.createCompositor
@@ -134,6 +134,10 @@ export class FramingPipeline {
           : new WebGLCompositor(canvas, DEFAULT_COMPOSITOR);
       } catch {
         compositor = null; // 2D fallback below
+        // A canvas that held a failed WebGL context can never give a
+        // 2D context (getContext('2d') returns null on it), so the
+        // fallback would draw nothing — start over with a fresh one.
+        canvas = document.createElement('canvas');
       }
       this.video = video;
       this.canvas = canvas;
@@ -264,6 +268,10 @@ export class FramingPipeline {
    *  that climbs while detects stays 0 means the frame source, not
    *  the tracker, is broken. */
   private bitmapErrors = 0;
+  /** WebGL draw failures, for the diagnostics. A count that climbs
+   *  while the video freezes means the compositor is failing draws —
+   *  draw() returning false used to be ignored silently. */
+  private drawErrors = 0;
 
   /**
    * Await a promise, but give up after `ms` instead of waiting
@@ -355,6 +363,11 @@ export class FramingPipeline {
     const fh = video.videoHeight;
     const settings = this.deps.getSettings();
     const now = performance.now();
+    // Auto-framing off means raw passthrough for a live pipeline too
+    // — the toggle used to be read only when a NEW call started
+    // (camera-wrap gates new getUserMedia calls), so turning it off
+    // mid-call did nothing until the camera was re-opened.
+    const framingOn = settings.framing.enabled;
     // The detached video's play() can stall with metadata but no
     // frame (readyState 1) — then createImageBitmap hangs and
     // detection never runs. Re-kick play() while the video has no
@@ -370,6 +383,7 @@ export class FramingPipeline {
     // No current frame, nothing to detect — skip the attempt entirely
     // instead of creating a bitmap promise that can hang.
     if (
+      framingOn &&
       video.readyState >= 2 &&
       detectInterval > 0 &&
       now - this.lastDetect >= detectInterval &&
@@ -419,6 +433,7 @@ export class FramingPipeline {
     // and spotlight must clear at once — otherwise the last state
     // sticks forever, because the poll never runs again to clear it.
     const gesturesLive =
+      framingOn &&
       power.handsEnabled &&
       (settings.features.thumbsUp ||
         settings.features.wavePan ||
@@ -505,7 +520,10 @@ export class FramingPipeline {
     // Self-benchmark: every 2 s, re-read the ladder rung from the
     // measured detect time, draw time and fps.
     const fps = this.benchmark.tick(now);
-    if (fps > 0) this.lastFps = fps;
+    // A hidden tab loops on a 100 ms timer (~10 fps) — feeding that
+    // into the ladder would drop a hidden call to rung 4 (raw
+    // passthrough) for throttling that is not real slowness.
+    if (fps > 0 && !document.hidden) this.lastFps = fps;
     if (now - this.lastBenchmarkAt >= BENCHMARK_WINDOW_MS) {
       this.lastBenchmarkAt = now;
       const snap = this.benchmark.snapshot(this.lastFps);
@@ -526,6 +544,7 @@ export class FramingPipeline {
           detects: st?.detects ?? 0,
           detectTimeouts: st?.detectTimeouts ?? 0,
           bitmapErrors: this.bitmapErrors,
+          drawErrors: this.drawErrors,
           videoReadyState: video.readyState,
           videoPaused: video.paused,
           videoTime: Math.round(video.currentTime * 100) / 100,
@@ -544,7 +563,7 @@ export class FramingPipeline {
     // has produced at least one real result, and never while the
     // latest result is unknown (B1 — a dead or still-loading tracker
     // used to read as "no face" and put a BRB card over a live call).
-    if (settings.features.lookAwayMute && this.trackerHasResult && !this.trackerUnknown) {
+    if (framingOn && settings.features.lookAwayMute && this.trackerHasResult && !this.trackerUnknown) {
       this.lookAwayActive =
         this.lookAway.update(this.lastDetections.length > 0, now) === 'away';
     } else {
@@ -592,8 +611,9 @@ export class FramingPipeline {
         this.degradation >= 2 ? { ...next, denoise: 0, sharpen: 0 } : next,
       );
     }
-    if (this.degradation >= 4) {
-      // Last rung: raw camera, no framing — the call stays intact.
+    if (this.degradation >= 4 || !framingOn) {
+      // Last rung, or framing switched off mid-call: raw camera, no
+      // framing — the call stays intact.
       // Drawn through the active renderer with neutral enhancement,
       // which is visually the raw frame (a 2D canvas cannot be drawn
       // onto a WebGL canvas, so there is no separate 2D path here).
@@ -602,7 +622,7 @@ export class FramingPipeline {
         if (canvas.width !== size.width || canvas.height !== size.height) {
           this.compositor.setOutputSize(size.width, size.height);
         }
-        this.compositor.draw(video, full, fw, fh, DEFAULT_ENHANCEMENT);
+        if (!this.compositor.draw(video, full, fw, fh, DEFAULT_ENHANCEMENT)) this.drawErrors++;
       } else {
         this.draw2D(video, full, size);
       }
@@ -640,11 +660,13 @@ export class FramingPipeline {
       if (canvas.width !== size.width || canvas.height !== size.height) {
         this.compositor.setOutputSize(size.width, size.height);
       }
-      // A false return skips this frame; the next frame retries.
+      // A false return skips this frame; the next frame retries. A
+      // false return that keeps happening is counted, so a frozen
+      // video has a visible cause in the diagnostics.
       const drawStart = performance.now();
       // Reduced motion disables the A/B wipe.
       const wipe = settings.reduceMotion ? -1 : (this.deps.getWipe?.() ?? -1);
-      this.compositor.draw(source, target, fw, fh, this.enhancement, wipe);
+      if (!this.compositor.draw(source, target, fw, fh, this.enhancement, wipe)) this.drawErrors++;
       this.benchmark.recordDraw(performance.now() - drawStart);
     } else {
       this.draw2D(source, target, size);
