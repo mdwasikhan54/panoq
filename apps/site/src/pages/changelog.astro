@@ -1,10 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1, v1.0.2, v1.0.3 and v1.0.4, and what is still missing.">
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4 and v1.0.5, and what is still missing.">
   <div class="legal">
     <h1>Changelog</h1>
     <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
+
+    <h2><span class="version">v1.0.5</span> — 20 December 2026</h2>
+    <p>A bug-fix release: no new features, only the tracker fix and the fixes from the second external review round.</p>
+    <ul>
+      <li>Fixed: the tracker died at its first step on every live test — the page's MAIN world called chrome.runtime.getURL, which does not exist there, so the inference iframe was never created. The bridge now publishes the URL and the MAIN world reads it from the page.</li>
+      <li>Fixed: turning auto-framing off mid-call did nothing; hiding the tab killed framing; a failed WebGL setup could leave a black video; draw failures and dead-channel send failures were invisible; a dead host made init wait 45 silent seconds; CPU-fallback detection timed out too fast; frames leaked during init. All found by the second Claude + ChatGPT review round, with the fixes they gave.</li>
+      <li>Fixed: the popup per-site toggle could write a junk empty-host entry, Copy diagnostics had no feedback, and Reset had no confirmation.</li>
+    </ul>
 
     <h2><span class="version">v1.0.4</span> — 20 December 2026</h2>
     <p>A bug-fix release: no new features, only a fix found by testing v1.0.3 live on Meet.</p>
