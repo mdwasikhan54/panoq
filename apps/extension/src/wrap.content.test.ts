@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getInferenceHostUrl } from './wrap.content';
+import { getInferenceHostUrl } from '../entrypoints/wrap.content';
 
 function fakeDoc(url?: string): Document {
   return {
