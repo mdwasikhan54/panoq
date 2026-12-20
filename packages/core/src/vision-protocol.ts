@@ -121,7 +121,9 @@ export class VisionClient {
 
   constructor(
     private transport: VisionTransport,
-    private timeoutMs = 500,
+    // A CPU-fallback detect can take over 500 ms; timing it out just
+    // to retry is worse than waiting for the real result.
+    private timeoutMs = 1500,
   ) {
     transport.addListener((msg) => this.onMessage(msg));
   }
@@ -135,7 +137,7 @@ export class VisionClient {
         resolve(null);
       }, this.timeoutMs);
       this.pending.set(id, { resolve: (r) => resolve(r as FaceBox[] | null), timer });
-      this.transport.postMessage({ type: 'panoq-detect', id, bitmap }, [bitmap]);
+      this.send({ type: 'panoq-detect', id, bitmap }, [bitmap], timer, id, resolve);
     });
   }
 
@@ -148,7 +150,7 @@ export class VisionClient {
         resolve(null);
       }, this.timeoutMs);
       this.pending.set(id, { resolve: (r) => resolve(r as SegmentResult | null), timer });
-      this.transport.postMessage({ type: 'panoq-segment', id, bitmap }, [bitmap]);
+      this.send({ type: 'panoq-segment', id, bitmap }, [bitmap], timer, id, resolve);
     });
   }
 
@@ -161,8 +163,30 @@ export class VisionClient {
         resolve(null);
       }, this.timeoutMs);
       this.pending.set(id, { resolve: (r) => resolve(r as GestureResult[] | null), timer });
-      this.transport.postMessage({ type: 'panoq-gesture', id, bitmap }, [bitmap]);
+      this.send({ type: 'panoq-gesture', id, bitmap }, [bitmap], timer, id, resolve);
     });
+  }
+
+  /**
+   * Post one message to the host. A synchronous throw (dead channel,
+   * failed transfer) must resolve null — a rejected promise is
+   * invisible: the pipeline swallows it, detects climbs, and the
+   * diagnostics show no error and no timeout.
+   */
+  private send<T>(
+    msg: DetectRequest | GestureRequest | SegmentRequest,
+    transfer: Transferable[],
+    timer: ReturnType<typeof setTimeout>,
+    id: number,
+    resolve: (result: T | null) => void,
+  ): void {
+    try {
+      this.transport.postMessage(msg, transfer);
+    } catch {
+      clearTimeout(timer);
+      this.pending.delete(id);
+      resolve(null);
+    }
   }
 
   private onMessage(msg: HostMessage): void {

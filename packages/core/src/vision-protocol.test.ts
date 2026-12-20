@@ -68,6 +68,37 @@ describe('VisionClient', () => {
     vi.useRealTimers();
   });
 
+  it('resolves null instead of rejecting when postMessage throws', async () => {
+    const { listeners } = fakeTransport();
+    const transport: VisionTransport = {
+      postMessage: () => {
+        throw new Error('channel closed');
+      },
+      addListener: (fn) => {
+        listeners.push(fn);
+      },
+    };
+    const client = new VisionClient(transport, 1000);
+    // A dead channel used to reject the promise, which the pipeline
+    // swallowed — detects climbed, timeouts stayed 0, no error shown.
+    await expect(client.detect(fakeBitmap)).resolves.toBeNull();
+    await expect(client.segment(fakeBitmap)).resolves.toBeNull();
+    await expect(client.detectGestures(fakeBitmap)).resolves.toBeNull();
+  });
+
+  it('defaults to a 1500 ms timeout', async () => {
+    vi.useFakeTimers();
+    const { transport } = fakeTransport();
+    const client = new VisionClient(transport);
+    const p = client.detect(fakeBitmap);
+    const assertion = expect(p).resolves.toBeNull();
+    // Still waiting at 1000 ms — the old 500 ms default is gone.
+    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(500);
+    await assertion;
+    vi.useRealTimers();
+  });
+
   it('matches out-of-order replies to the right request', async () => {
     const { transport, listeners } = fakeTransport();
     const client = new VisionClient(transport, 1000);
