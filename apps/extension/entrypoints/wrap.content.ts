@@ -16,6 +16,18 @@ import { createIframeTransport, TrackerWeb } from '../src/tracker-web';
 // Stage D: double-clap toggles the camera with TRUE release — the
 // source track stops (LED off) while the output keeps streaming.
 // Fail-open by design: any failure returns the raw camera stream.
+// The MAIN world has no chrome.runtime (undefined in the page's
+// world), so the inference-host URL comes from the ISOLATED-world
+// bridge, which publishes it on <html data-panoq-inference-host-url>.
+// Throws when the bridge has not published it yet — the tracker's
+// init records the failure and its watchdog retries (by then the
+// bridge has run).
+export function getInferenceHostUrl(doc: Document = document): string {
+  const url = doc.documentElement?.dataset?.panoqInferenceHostUrl;
+  if (!url) throw new Error('inference host URL not published by the bridge');
+  return url;
+}
+
 export default defineContentScript({
   matches: ['<all_urls>'],
   world: 'MAIN',
@@ -93,7 +105,7 @@ export default defineContentScript({
         const tracker = new TrackerWeb({
           createTransport: () =>
             createIframeTransport(
-              chrome.runtime.getURL('inference-host.html') +
+              getInferenceHostUrl() +
                 `?origin=${encodeURIComponent(location.origin)}`,
             ),
         });

@@ -12,6 +12,16 @@ export default defineContentScript({
   matches: ['<all_urls>'],
   runAt: 'document_start',
   main() {
+    // The MAIN-world wrapper cannot call chrome.runtime at all (it is
+    // undefined in the page's world — the tracker died at its first
+    // step calling chrome.runtime.getURL, Wasi's Meet tab v1.0.4:
+    // "init failed: Cannot read properties of undefined (reading
+    // 'getURL')"), so publish the inference-host URL on the DOM where
+    // the wrapper can read it. The wrapper only needs it when a camera
+    // opens, long after both scripts loaded, and if the attribute is
+    // missing the tracker's init records that and its watchdog retries.
+    document.documentElement.dataset.panoqInferenceHostUrl =
+      chrome.runtime.getURL('inference-host.html');
     const apply = (settings: unknown) => {
       const validated = validateSettings(
         settings !== null && typeof settings === 'object'
