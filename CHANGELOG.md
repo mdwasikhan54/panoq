@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5 — 2026-12-20
+
+- Fixed: the tracker died at its first step on every live test — the page's MAIN world called chrome.runtime.getURL, which does not exist there, so the inference iframe was never created. The bridge now publishes the URL and the MAIN world reads it from the page.
+- Fixed: turning auto-framing off mid-call did nothing; hiding the tab killed framing; a failed WebGL setup could leave a black video; draw failures and dead-channel send failures were invisible; a dead host made init wait 45 silent seconds; CPU-fallback detection timed out too fast; frames leaked during init. All found by the second Claude + ChatGPT review round, with the fixes they gave.
+- Fixed: the popup per-site toggle could write a junk empty-host entry, Copy diagnostics had no feedback, and Reset had no confirmation.
+- Fixed: a test file in the entrypoints folder broke the extension build (WXT treated it as a second entrypoint); it now lives with the other tests.
+
 ## 1.0.4 — 2026-12-20
 
 A bug-fix release: no new features, only a fix found by testing v1.0.3 live on Meet.
