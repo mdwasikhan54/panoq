@@ -37,10 +37,16 @@ function Options() {
   }, []);
 
   const resetDefaults = async () => {
+    // A reset wipes per-site overrides too — ask first, so one stray
+    // click cannot throw away a whole setup.
+    if (!window.confirm('Reset every Panoq setting, including per-site overrides?')) return;
     // Reset EVERYTHING to the true defaults — the old version only
     // overwrote framing/enhancement/sites and silently kept the rest.
     await saveSettings({ ...DEFAULT_SETTINGS });
   };
+
+  // 'KeyP' reads as jargon in the UI — show the key itself.
+  const displayKeyCode = (code: string) => code.replace(/^(Key|Digit)/, '');
 
   return (
     <div className="panoq-options">
@@ -162,7 +168,7 @@ function Options() {
       <section>
         <h2>Keyboard</h2>
         <p className="panoq-options__note">
-          Panic key — one press, instantly raw camera. Current key: <strong>{settings.panicKey}</strong>
+          Panic key — one press, instantly raw camera. Current key: <strong>{displayKeyCode(settings.panicKey)}</strong>
         </p>
         <Button
           variant="secondary"
