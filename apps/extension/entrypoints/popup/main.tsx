@@ -21,6 +21,7 @@ const FEATURE_LABELS = [
 function Popup() {
   const [settings, patch] = useSettings();
   const [photoState, setPhotoState] = useState<'idle' | 'saved'>('idle');
+  const [copyState, setCopyState] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [hostAccess, setHostAccess] = useState<boolean | null>(null);
   // The popup's own location is chrome-extension://<id>/… — its
   // hostname is the extension id, not the site. The per-site toggle
@@ -86,7 +87,15 @@ function Popup() {
       })(),
       page,
     };
-    await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
+    // Copying can reject (no clipboard permission) — that used to be
+    // an unhandled rejection with no feedback at all.
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
+      setCopyState('ok');
+    } catch {
+      setCopyState('fail');
+    }
+    setTimeout(() => setCopyState('idle'), 2000);
   };
 
   return (
@@ -115,13 +124,15 @@ function Popup() {
         />
       </section>
 
-      <section className="panoq-popup__row">
-        <Toggle
-          label={`This site (${host})`}
-          checked={siteOn}
-          onChange={(v) => void patch({ sites: { ...settings.sites, [host]: v } })}
-        />
-      </section>
+      {host !== '' && (
+        <section className="panoq-popup__row">
+          <Toggle
+            label={`This site (${host})`}
+            checked={siteOn}
+            onChange={(v) => void patch({ sites: { ...settings.sites, [host]: v } })}
+          />
+        </section>
+      )}
 
       <section className="panoq-popup__row">
         <Slider
@@ -211,7 +222,7 @@ function Popup() {
 
       <section className="panoq-popup__row">
         <Button variant="secondary" onClick={() => void copyDiagnostics()}>
-          Copy diagnostics
+          {copyState === 'ok' ? 'Copied ✓' : copyState === 'fail' ? 'Copy failed' : 'Copy diagnostics'}
         </Button>
         <Button variant="ghost" onClick={() => chrome.runtime.openOptionsPage()}>
           All settings
