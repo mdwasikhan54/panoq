@@ -1,10 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4 and v1.0.5, and what is still missing.">
+<Base title="Changelog — Panoq" description="What shipped in Panoq v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4, v1.0.5 and v1.0.6, and what is still missing.">
   <div class="legal">
     <h1>Changelog</h1>
     <p>Every release, with the gaps stated honestly. Nothing here is marketing — if something is not built yet, it says so.</p>
+
+    <h2><span class="version">v1.0.6</span> — 21 December 2026</h2>
+    <p>A behaviour-correction release: the framing model is rebuilt to the spec, and the BRB card stops firing on brief detector misses. No new features.</p>
+    <ul>
+      <li>Fixed: the framing model was the opposite of the spec — v1.0.5 zoomed tight onto the face and jumped back to the full room. The default is now the normal full frame: a fixed-size window whose position follows the face. The frame only pans when the person moves toward the edge, up to a maximum range (Max pan, default 10% each way). Zoom is manual-only.</li>
+      <li>Fixed: the frame moved on every small movement, and a lost face drifted it home. There is now a dead zone — the frame stays completely still while the face is near the centre — and a lost face holds the frame where it was instead of easing back.</li>
+      <li>Fixed: the BRB card fired while the face was visible. His v1.0.5 diagnostics proved the pipeline healthy, so the model itself was briefly missing his face while he moved or pointed. Absence is now debounced — BRB needs ~3 s of genuinely no face.</li>
+    </ul>
 
     <h2><span class="version">v1.0.5</span> — 20 December 2026</h2>
     <p>A bug-fix release: no new features, only the tracker fix and the fixes from the second external review round.</p>
