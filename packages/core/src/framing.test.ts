@@ -56,31 +56,85 @@ describe('expandRect / fitAspect / clampRectToFrame', () => {
 });
 
 describe('computeTargetRect', () => {
-  it('returns the whole frame with no face', () => {
-    expect(computeTargetRect(frame, null, DEFAULT_FRAMING)).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
+  it('returns the centred window with no face', () => {
+    // Window is 80% of the frame (panRange 0.10 each side): 1536 x 864, centred.
+    expect(computeTargetRect(frame, null, DEFAULT_FRAMING)).toEqual({
+      x: 192,
+      y: 108,
+      width: 1536,
+      height: 864,
+    });
   });
 
-  it('pads the face, fits 16:9 and stays in frame', () => {
+  it('holds the centred window for a centred face', () => {
     const face: Rect = { x: 760, y: 340, width: 400, height: 400 };
-    const r = computeTargetRect(frame, face, DEFAULT_FRAMING);
-    // Padded 400 -> 560 square; fitted to 16:9 -> 995.5 x 560; centred on the face centre (960, 540).
-    expect(r.width).toBeCloseTo(995.56, 1);
-    expect(r.height).toBeCloseTo(560, 1);
-    expect(r.x).toBeCloseTo(960 - 995.56 / 2, 1);
-    expect(r.y).toBeCloseTo(540 - 280, 1);
+    expect(computeTargetRect(frame, face, DEFAULT_FRAMING)).toEqual({
+      x: 192,
+      y: 108,
+      width: 1536,
+      height: 864,
+    });
   });
 
-  it('zoom tightens the crop', () => {
+  it('stays still inside the dead zone, pans past it, stops at the max range', () => {
+    // Dead zone is half the pan range: 96 px each way. Face centre
+    // 1050 = 90 px right of frame centre: inside it, no pan at all.
+    const near: Rect = { x: 850, y: 340, width: 400, height: 400 };
+    expect(computeTargetRect(frame, near, DEFAULT_FRAMING)).toEqual({
+      x: 192,
+      y: 108,
+      width: 1536,
+      height: 864,
+    });
+    // Face centre 1152 = 192 px right: 96 px past the dead zone, pans 96.
+    const past: Rect = { x: 952, y: 340, width: 400, height: 400 };
+    expect(computeTargetRect(frame, past, DEFAULT_FRAMING)).toEqual({
+      x: 288,
+      y: 108,
+      width: 1536,
+      height: 864,
+    });
+    // Face centre 1400 = 440 px right: clamped to the 192 px max pan.
+    const far: Rect = { x: 1200, y: 340, width: 400, height: 400 };
+    const capped = computeTargetRect(frame, far, DEFAULT_FRAMING);
+    expect(capped).toEqual({ x: 384, y: 108, width: 1536, height: 864 });
+    expect(capped.x + capped.width).toBeLessThanOrEqual(1920);
+  });
+
+  it('pans left and up the same way', () => {
+    // Centre (700, 300): 260 left and 240 up — x pans 164 (dead 96),
+    // y hits the 108 px cap.
+    const face: Rect = { x: 500, y: 100, width: 400, height: 400 };
+    expect(computeTargetRect(frame, face, DEFAULT_FRAMING)).toEqual({
+      x: 28,
+      y: 0,
+      width: 1536,
+      height: 864,
+    });
+  });
+
+  it('zoom shrinks the window but the pan cap stays in frame units', () => {
     const face: Rect = { x: 760, y: 340, width: 400, height: 400 };
     const wide = computeTargetRect(frame, face, DEFAULT_FRAMING);
     const tight = computeTargetRect(frame, face, { ...DEFAULT_FRAMING, zoom: 2 });
     expect(tight.width).toBeLessThan(wide.width);
-    expect(tight.height).toBeLessThan(wide.height);
+    expect(tight.width).toBeCloseTo(768, 0);
+    expect(tight.height).toBeCloseTo(432, 0);
+    expect(tight.x).toBeCloseTo(960 - 384, 0);
+    expect(tight.y).toBeCloseTo(540 - 216, 0);
+  });
+
+  it('panRange 0 is the full frame and never moves', () => {
+    const face: Rect = { x: 1500, y: 100, width: 400, height: 400 };
+    expect(computeTargetRect(frame, face, { ...DEFAULT_FRAMING, panRange: 0 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080,
+    });
   });
 
   it('keeps 16:9 for a face at the frame edge', () => {
-    // The padded + fitted rect overflows the right edge; shrinking
-    // must preserve the aspect, not squash the width.
     const face: Rect = { x: 1700, y: 340, width: 200, height: 400 };
     const r = computeTargetRect(frame, face, DEFAULT_FRAMING);
     expect(r.width / r.height).toBeCloseTo(16 / 9, 9);
