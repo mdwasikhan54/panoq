@@ -65,12 +65,12 @@ function Options() {
           onChange={(v) => void patch({ framing: { ...settings.framing, enabled: v } })}
         />
         <Slider
-          label="Padding — breathing room around your face"
+          label="Max pan — how far the frame may follow you (10% = up to a tenth of the frame each way)"
           min={0}
-          max={1}
-          step={0.05}
-          value={settings.framing.padding}
-          onChange={(v) => void patch({ framing: { ...settings.framing, padding: v } })}
+          max={0.2}
+          step={0.01}
+          value={settings.framing.panRange}
+          onChange={(v) => void patch({ framing: { ...settings.framing, panRange: v } })}
         />
         <Slider
           label="Zoom strength"
