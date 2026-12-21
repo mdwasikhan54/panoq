@@ -1,11 +1,31 @@
 # Changelog
 
+## 1.0.6 — 2026-12-21
+
+A behaviour-correction release: the framing model is rebuilt to Wasi's spec, and the BRB card stops firing on brief detector misses. No new features.
+
+### Fixed
+
+- **The framing model was the opposite of the spec.** v1.0.5 zoomed tight onto the face and jumped back to the full room. The default is now the normal full frame: a fixed-size window (the frame shrunk by the pan range) whose position follows the face — the camera stays still, and the frame only pans when the person moves toward the edge, up to a maximum range (Max pan, default 10% each way). Zoom is manual-only.
+- **The frame moved on every small movement.** There was no dead zone: the window tracked the face centre 1:1. It now stays completely still while the face is near the centre (dead zone = half the max pan), then pans proportionally up to the max range.
+- **A lost face drifted the frame home.** After 500 ms without a face the frame eased back to the centre on its own. It now holds its position indefinitely until a face is seen again.
+- **The BRB card fired while the face was visible.** His v1.0.5 diagnostics proved the pipeline healthy (348 detects, 4 timeouts, 0 bitmap/draw errors, fps 59) — the model itself briefly missed his face while he moved, turned or pointed, and 2 s of real empty results fired BRB. Absence is now debounced: the look-away timer only starts after 1 s of continuous real empties, so BRB needs ~3 s of genuinely no face. The return path is unchanged — a face flicker does not clear BRB.
+
 ## 1.0.5 — 2026-12-20
 
-- Fixed: the tracker died at its first step on every live test — the page's MAIN world called chrome.runtime.getURL, which does not exist there, so the inference iframe was never created. The bridge now publishes the URL and the MAIN world reads it from the page.
-- Fixed: turning auto-framing off mid-call did nothing; hiding the tab killed framing; a failed WebGL setup could leave a black video; draw failures and dead-channel send failures were invisible; a dead host made init wait 45 silent seconds; CPU-fallback detection timed out too fast; frames leaked during init. All found by the second Claude + ChatGPT review round, with the fixes they gave.
-- Fixed: the popup per-site toggle could write a junk empty-host entry, Copy diagnostics had no feedback, and Reset had no confirmation.
-- Fixed: a test file in the entrypoints folder broke the extension build (WXT treated it as a second entrypoint); it now lives with the other tests.
+A bug-fix release: no new features, only the tracker fix and the fixes from the second external review round (Claude + ChatGPT read the code and gave the fixes; Gemini's review described code that does not exist in this repo, so its findings were rejected).
+
+### Fixed
+
+- **The tracker died at its first step on every live test.** The v1.0.4 diagnostics named it: `init failed: Cannot read properties of undefined (reading 'getURL')` — the page's MAIN world called `chrome.runtime.getURL`, which does not exist there, so the inference iframe was never created and every earlier diagnosis was wrong because init never got that far. The ISOLATED-world bridge now publishes the inference-host URL on the page, and the MAIN world reads it from there.
+- **Turning auto-framing off mid-call did nothing.** The toggle was only read when a new call started; a live pipeline kept framing. The pipeline now reads it every frame — detection and gestures stop, and the output goes raw at once.
+- **A failed WebGL setup could leave a black video.** If the compositor acquired a WebGL context and then failed (shader compile), the 2D fallback got a null context on the same canvas and drew nothing. The fallback now uses a fresh canvas.
+- **Hiding the tab killed framing.** The loop runs on a 100 ms timer while hidden (~10 fps), and the ladder read that as a slow machine and dropped to raw passthrough. Hidden-tab fps no longer feeds the ladder.
+- **Draw failures were invisible.** A failed WebGL draw returned false and the pipeline ignored it — a frozen video had no cause in the diagnostics. Draw failures are now counted (`drawErrors`).
+- **A dead host made init wait 45 silent seconds.** A host error (wasm/model failure) was recorded but never woke the readiness wait, so init burned the full 15 s timeout three times. The wait now ends at once and the retry starts.
+- **CPU-fallback detection timed out too fast.** A detect on the CPU delegate can take over 500 ms; the timeout is now 1500 ms, so slow machines get real results instead of timeouts.
+- **Frames leaked during init, and send failures were silent.** A detect before the detector was ready returned an error without closing the transferred bitmap; and a failed postMessage rejected the promise invisibly. The bitmap is now closed on the early error, and send failures resolve as a counted timeout instead of rejecting.
+- **Popup and options small fixes.** The per-site toggle no longer renders before the active tab's hostname is known (a click could write a junk empty-host entry); Copy diagnostics now shows copied/failed; Reset asks for confirmation first; the panic key shows as `P` instead of `KeyP`.
 
 ## 1.0.4 — 2026-12-20
 
