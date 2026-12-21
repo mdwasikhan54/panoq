@@ -51,9 +51,10 @@ export interface Tracker<TFrame> {
 
 export interface FramingSettings {
   enabled: boolean;
-  /** Fraction of the face-box size added as breathing room. */
-  padding: number;
-  /** 1 = padding rect as-is; >1 = tighter crop around the face centre. */
+  /** How far the frame may follow you, as a fraction of the frame size
+   *  per side (0.10 = up to 10% each way). 0 = the full frame, never moves. */
+  panRange: number;
+  /** 1 = the pan window as-is; >1 = a smaller window (user zoom). */
   zoom: number;
   /** 0 = snap instantly; 1 = never move. Applied per frame. */
   smoothing: number;
@@ -93,7 +94,7 @@ export interface PanoqSettings {
 }
 
 export const DEFAULT_SETTINGS: PanoqSettings = {
-  framing: { enabled: true, padding: 0.4, zoom: 1, smoothing: 0.35 },
+  framing: { enabled: true, panRange: 0.1, zoom: 1, smoothing: 0.35 },
   enhancement: 'auto',
   backgroundEffect: 'off',
   lowPower: false,
@@ -156,7 +157,7 @@ export function validateSettings(partial: Partial<PanoqSettings> = {}): PanoqSet
   return {
     framing: {
       enabled: framing.enabled,
-      padding: clamp(num(framing.padding, DEFAULT_SETTINGS.framing.padding), 0, 1),
+      panRange: clamp(num(framing.panRange, DEFAULT_SETTINGS.framing.panRange), 0, 0.2),
       zoom: clamp(num(framing.zoom, DEFAULT_SETTINGS.framing.zoom), 1, 3),
       smoothing: clamp(num(framing.smoothing, DEFAULT_SETTINGS.framing.smoothing), 0, 0.95),
     },
