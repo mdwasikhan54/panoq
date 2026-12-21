@@ -1,44 +1,51 @@
 // AutoFramer: the per-frame brain. It takes the detections for one
 // frame and returns the smoothed crop rect. Multi-face = union of all
-// boxes. Lost face = hold the last rect through a short grace period,
-// then ease back to the full frame (so a blink or a brief turn-away
-// never makes the picture jump). Smoothing 0..0.95 maps to the One
-// Euro min-cutoff: 0 is responsive (~2.2 Hz), 0.95 is very calm (~0.3 Hz).
+// boxes. Lost face = hold the last rect — the frame never moves on its
+// own; it only moves again when a face is seen. Smoothing 0..0.95 maps
+// to the One Euro min-cutoff: 0 is responsive (~2.2 Hz), 0.95 is very
+// calm (~0.3 Hz).
 import { clampRectToFrame, computeTargetRect, fitAspect, fitInsideFrame, unionBox, type FrameSize, type Rect } from './framing';
 import { RectOneEuro } from './one-euro';
 import type { Detection } from './types';
 
 export interface AutoFramerOptions {
   frame: FrameSize;
-  padding: number;
+  /** Max pan from the frame centre, as a fraction of the frame size. */
+  panRange: number;
   zoom: number;
   outputAspect: number;
   smoothing: number;
-  /** How long to hold the last rect after the face is lost (ms). */
-  lostGraceMs: number;
   /** Frames per second the filter assumes. */
   freq: number;
 }
 
 export const DEFAULT_AUTO_FRAMER: AutoFramerOptions = {
   frame: { width: 1920, height: 1080 },
-  padding: 0.4,
+  panRange: 0.1,
   zoom: 1,
   outputAspect: 1280 / 720,
   smoothing: 0.35,
-  lostGraceMs: 500,
   freq: 30,
 };
 
 export class AutoFramer {
   private rectFilter: RectOneEuro;
   private lastTarget: Rect;
-  private lostSince: number | null = null;
 
   constructor(private opts: AutoFramerOptions) {
     const minCutoff = 0.2 + (1 - opts.smoothing) * 2.0;
     this.rectFilter = new RectOneEuro(opts.freq, minCutoff, 0.02);
-    this.lastTarget = { x: 0, y: 0, width: opts.frame.width, height: opts.frame.height };
+    this.lastTarget = this.centeredWindow();
+  }
+
+  /** The window with no face to follow — centred, fixed size. */
+  private centeredWindow(): Rect {
+    return computeTargetRect(this.opts.frame, null, {
+      panRange: this.opts.panRange,
+      zoom: this.opts.zoom,
+      smoothing: this.opts.smoothing,
+      outputAspect: this.opts.outputAspect,
+    });
   }
 
   /** The smoothed crop rect for this frame. `now` is seconds.
@@ -59,10 +66,9 @@ export class AutoFramer {
       );
     });
     if (valid.length > 0) {
-      this.lostSince = null;
       const union = unionBox(valid.map((d) => d.box));
       const target = computeTargetRect(this.opts.frame, union, {
-        padding: this.opts.padding,
+        panRange: this.opts.panRange,
         zoom: this.opts.zoom,
         smoothing: this.opts.smoothing,
         outputAspect: this.opts.outputAspect,
@@ -79,21 +85,16 @@ export class AutoFramer {
         this.opts.frame,
       );
     }
-    if (this.lostSince === null) this.lostSince = now;
-    const lostMs = (now - this.lostSince) * 1000;
-    const target =
-      lostMs < this.opts.lostGraceMs
-        ? this.lastTarget
-        : { x: 0, y: 0, width: this.opts.frame.width, height: this.opts.frame.height };
+    // No face: hold the last rect forever. The frame never moves on
+    // its own — it only moves again when a face is seen.
     return clampRectToFrame(
-      fitInsideFrame(fitAspect(this.rectFilter.filter(target, now), this.opts.outputAspect), this.opts.frame),
+      fitInsideFrame(fitAspect(this.rectFilter.filter(this.lastTarget, now), this.opts.outputAspect), this.opts.frame),
       this.opts.frame,
     );
   }
 
   reset(): void {
     this.rectFilter.reset();
-    this.lastTarget = { x: 0, y: 0, width: this.opts.frame.width, height: this.opts.frame.height };
-    this.lostSince = null;
+    this.lastTarget = this.centeredWindow();
   }
 }
