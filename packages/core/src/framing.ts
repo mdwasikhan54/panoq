@@ -16,9 +16,13 @@ export interface FrameSize {
 }
 
 export interface FramingOptions {
-  /** Fraction of the face-box size added as breathing room (0.4 = 40%). */
-  padding: number;
-  /** 1 = padding rect as-is; >1 = tighter crop around the face centre. */
+  /** How far the window may pan from the frame centre, as a fraction
+   *  of the frame size per side (0.10 = up to 10% each way). The window
+   *  is the frame shrunk by twice this fraction, so the pan always has
+   *  room to move in. 0 = the full frame, never moves. */
+  panRange: number;
+  /** 1 = the pan window as-is; >1 = a smaller window (user zoom). The
+   *  window size never depends on the face — only its position does. */
   zoom: number;
   /** 0 = snap to target instantly; 1 = never move. Applied per frame. */
   smoothing: number;
@@ -27,7 +31,7 @@ export interface FramingOptions {
 }
 
 export const DEFAULT_FRAMING: FramingOptions = {
-  padding: 0.4,
+  panRange: 0.1,
   zoom: 1,
   smoothing: 0.35,
   outputAspect: 1280 / 720,
@@ -95,12 +99,40 @@ export function clampRectToFrame(rect: Rect, frame: FrameSize): Rect {
   return { x, y, width, height };
 }
 
-/** The crop rect to aim for this frame. Null face = whole frame. */
+/** Pan for a face offset from the frame centre: nothing inside the
+ *  dead zone, then proportional up to the max pan. */
+function panAmount(offset: number, dead: number, max: number): number {
+  const beyond = Math.abs(offset) - dead;
+  if (beyond <= 0) return 0;
+  return Math.sign(offset) * Math.min(beyond, max);
+}
+
+/** The crop rect to aim for this frame. The window is a fixed size —
+ *  the frame shrunk by the pan range (and the user zoom) — and only
+ *  its POSITION follows the face, with a dead zone: while the face
+ *  stays near the frame centre the window does not move at all; once
+ *  the face moves past the dead zone (half the pan range) the window
+ *  pans after it, up to panRange each way from the frame centre, so
+ *  the room stays in view and the frame only moves when the person
+ *  moves toward the edge. No face = the centred window (the frame
+ *  holds still). */
 export function computeTargetRect(frame: FrameSize, face: Rect | null, opts: FramingOptions): Rect {
-  if (!face) return { x: 0, y: 0, width: frame.width, height: frame.height };
-  const padded = expandRect(face, 1 + opts.padding);
-  const zoomed = expandRect(padded, 1 / opts.zoom);
-  return clampRectToFrame(fitInsideFrame(fitAspect(zoomed, opts.outputAspect), frame), frame);
+  const windowWidth = (frame.width * (1 - 2 * opts.panRange)) / opts.zoom;
+  const windowHeight = (frame.height * (1 - 2 * opts.panRange)) / opts.zoom;
+  const window = fitInsideFrame(
+    fitAspect({ x: 0, y: 0, width: windowWidth, height: windowHeight }, opts.outputAspect),
+    frame,
+  );
+  const maxPanX = opts.panRange * frame.width;
+  const maxPanY = opts.panRange * frame.height;
+  const faceCx = face ? face.x + face.width / 2 : frame.width / 2;
+  const faceCy = face ? face.y + face.height / 2 : frame.height / 2;
+  const cx = frame.width / 2 + panAmount(faceCx - frame.width / 2, maxPanX / 2, maxPanX);
+  const cy = frame.height / 2 + panAmount(faceCy - frame.height / 2, maxPanY / 2, maxPanY);
+  return clampRectToFrame(
+    { x: cx - window.width / 2, y: cy - window.height / 2, width: window.width, height: window.height },
+    frame,
+  );
 }
 
 /** Ease the current rect toward the target. alpha 0 = frozen, 1 = snap. */
