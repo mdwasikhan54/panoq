@@ -10,15 +10,15 @@ describe('storage migrations', () => {
 
   it('migrates a v0 flat payload', () => {
     const migrated = migrateSettings({ zoom: 2, smoothing: 0.5, framing: false, preset: 'crisp' });
-    expect(migrated.framing).toEqual({ enabled: false, padding: 0.4, zoom: 2, smoothing: 0.5 });
+    expect(migrated.framing).toEqual({ enabled: false, panRange: 0.1, zoom: 2, smoothing: 0.5 });
     expect(migrated.enhancement).toBe('crisp');
     expect(migrated.panicKey).toBe(DEFAULT_SETTINGS.panicKey);
   });
 
   it('clamps out-of-range values from storage', () => {
-    const migrated = migrateSettings({ version: 1, framing: { zoom: 9, padding: -1, smoothing: 2 } });
+    const migrated = migrateSettings({ version: 1, framing: { zoom: 9, panRange: -1, smoothing: 2 } });
     expect(migrated.framing.zoom).toBe(3);
-    expect(migrated.framing.padding).toBe(0);
+    expect(migrated.framing.panRange).toBe(0);
     expect(migrated.framing.smoothing).toBe(0.95);
   });
 
