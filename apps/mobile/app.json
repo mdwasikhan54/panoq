@@ -2,10 +2,10 @@
   "expo": {
     "name": "Panoq",
     "slug": "panoq",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "android": {
       "package": "tech.panoq.app",
-    "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO"
