@@ -247,13 +247,13 @@ export class FramingPipeline {
   }
 
   private ensureFramer(fw: number, fh: number, settings: PanoqSettings): AutoFramer {
-    const key = `${fw}x${fh}:${settings.framing.padding}:${settings.framing.zoom}:${settings.framing.smoothing}`;
+    const key = `${fw}x${fh}:${settings.framing.panRange}:${settings.framing.zoom}:${settings.framing.smoothing}`;
     if (!this.autoFramer || this.lastFramingKey !== key) {
       const size = computeOutputSize(fw, fh, 1280, this.deps.maxOutputHeight ?? 720);
       this.autoFramer = new AutoFramer({
         ...DEFAULT_AUTO_FRAMER,
         frame: { width: fw, height: fh },
-        padding: settings.framing.padding,
+        panRange: settings.framing.panRange,
         zoom: settings.framing.zoom,
         outputAspect: size.width / size.height,
         smoothing: settings.framing.smoothing,
