@@ -39,9 +39,9 @@ describe('validateSettings', () => {
 
   it('clamps out-of-range numbers', () => {
     const s = validateSettings({
-      framing: { enabled: true, padding: -1, zoom: 9, smoothing: 2 },
+      framing: { enabled: true, panRange: -1, zoom: 9, smoothing: 2 },
     });
-    expect(s.framing.padding).toBe(0);
+    expect(s.framing.panRange).toBe(0);
     expect(s.framing.zoom).toBe(3);
     expect(s.framing.smoothing).toBe(0.95);
   });
@@ -53,7 +53,7 @@ describe('validateSettings', () => {
   });
 
   it('keeps valid overrides', () => {
-    const s = validateSettings({ enhancement: 'crisp', framing: { enabled: false, padding: 0.2, zoom: 1.5, smoothing: 0.1 } });
+    const s = validateSettings({ enhancement: 'crisp', framing: { enabled: false, panRange: 0.15, zoom: 1.5, smoothing: 0.1 } });
     expect(s.enhancement).toBe('crisp');
     expect(s.framing.enabled).toBe(false);
     expect(s.framing.zoom).toBe(1.5);
