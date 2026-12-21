@@ -108,11 +108,10 @@ export function FramedPreview({ device }: { device: CameraDevice }) {
       if (!framerRef.current) {
         framerRef.current = new AutoFramer({
           frame: size,
-          padding: DEFAULT_SETTINGS.framing.padding,
+          panRange: DEFAULT_SETTINGS.framing.panRange,
           zoom: DEFAULT_SETTINGS.framing.zoom,
           outputAspect: size.width / size.height,
           smoothing: DEFAULT_SETTINGS.framing.smoothing,
-          lostGraceMs: 500,
           freq: 30,
         });
       }
