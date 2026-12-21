@@ -249,12 +249,12 @@ describe('settings mirror', () => {
     expect(mirror.getSettings()).toEqual(DEFAULT_SETTINGS);
     doc.documentElement.setAttribute(
       'data-panoq-settings',
-      JSON.stringify({ version: 1, framing: { zoom: 9, padding: -1 } }),
+      JSON.stringify({ version: 1, framing: { zoom: 9, panRange: -1 } }),
     );
     doc.documentElement.setAttribute('data-panoq-settings-version', '2');
     const settings = mirror.getSettings();
     expect(settings.framing.zoom).toBe(3);
-    expect(settings.framing.padding).toBe(0);
+    expect(settings.framing.panRange).toBe(0);
   });
 
   it('applySettingsToDocument bumps the version', () => {
